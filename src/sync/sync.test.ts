@@ -169,6 +169,37 @@ describe('sync between two devices', () => {
     expect((await b.repos.contracts.get('c1'))?.label).toBe('Luz (PC)');
   });
 
+  it('a dismissed alert stays dismissed when another device rewrites it later', async () => {
+    const alert = {
+      id: 'c1:payment_due:i1',
+      contractId: 'c1',
+      kind: 'payment_due' as const,
+      severity: 'warning' as const,
+      message: 'Pagar a fatura',
+      createdAt: '2026-11-01T10:00:00.000Z',
+    };
+    const a = await deviceA();
+    await a.repos.alerts.put(alert);
+    let stateA = (await runSync({ ...a, api })).profile;
+    const b = await deviceB();
+    let stateB = (await runSync({ ...b, api })).profile;
+
+    // Dismissed on A; B, which has not seen it yet, rewrites the alert afterwards.
+    await on(stateA, async () => {
+      await a.repos.alerts.put({ ...alert, dismissedAt: new Date().toISOString() });
+      stateA = (await runSync({ ...a, profile: stateA, api })).profile;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await b.repos.alerts.put({ ...alert, message: 'Pagar a fatura (faltam 2 dias)' });
+    stateB = (await on(stateB, () => runSync({ ...b, profile: stateB, api }))).profile;
+
+    // B's newer, undismissed version replaced it on the server: A keeps its dismissal and sends it back.
+    stateA = (await on(stateA, () => runSync({ ...a, profile: stateA, api }))).profile;
+    expect((await a.repos.alerts.get(alert.id))?.dismissedAt).toBeDefined();
+    await on(stateB, () => runSync({ ...b, profile: stateB, api }));
+    expect((await b.repos.alerts.get(alert.id))?.dismissedAt).toBeDefined();
+  });
+
   it('does not resend what was already sent', async () => {
     const a = await deviceA();
     await a.repos.contracts.put(contract('c1', 'Luz'));

@@ -145,7 +145,10 @@ export async function refreshAlerts(repos: Repositories, date = today()): Promis
   for (const [key, draft] of wanted) {
     const before = current.get(key);
     if (before?.dismissedAt) continue;
-    await repos.alerts.put(toAlert(draft, contractById.get(draft.contractId), before?.createdAt));
+    const alert = toAlert(draft, contractById.get(draft.contractId), before?.createdAt);
+    // Unchanged: not rewritten, so it is not sent again to the other devices.
+    if (before && sameAlert(before, alert)) continue;
+    await repos.alerts.put(alert);
   }
   for (const alert of existing) {
     // Comparator alerts are managed by the comparator.
@@ -153,6 +156,12 @@ export async function refreshAlerts(repos: Repositories, date = today()): Promis
       await repos.alerts.remove(alert.id);
     }
   }
+}
+
+function sameAlert(a: Omit<Alert, 'updatedAt'>, b: Omit<Alert, 'updatedAt'>): boolean {
+  const content = ({ contractId, kind, severity, message, data }: Omit<Alert, 'updatedAt'>) =>
+    JSON.stringify({ contractId, kind, severity, message, data: data ?? null });
+  return content(a) === content(b);
 }
 
 function toAlert(

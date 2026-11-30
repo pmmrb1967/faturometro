@@ -49,6 +49,15 @@ describe('refreshAlerts', () => {
     expect((await visible())[0]?.data).toMatchObject({ threshold: 7 });
   });
 
+  it('does not rewrite an unchanged alert (so it is not synced again)', async () => {
+    await refreshAlerts(repos, '2026-07-05');
+    const [alert] = await visible();
+    const before = await repos.alerts.updatedAtOf(alert!.id);
+    await new Promise((resolve) => setTimeout(resolve, 5));
+    await refreshAlerts(repos, '2026-07-05');
+    expect(await repos.alerts.updatedAtOf(alert!.id)).toBe(before);
+  });
+
   it('removes alerts that are no longer true', async () => {
     await refreshAlerts(repos, '2026-07-05');
     const contract = await repos.contracts.get('c1');

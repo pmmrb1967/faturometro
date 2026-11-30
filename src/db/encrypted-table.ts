@@ -63,6 +63,11 @@ export class EncryptedTable<T extends SyncMeta> {
     return row && toEncryptedRow(row);
   }
 
+  /** Decrypts a row sent by another device (same master key), without storing it. */
+  async decryptRemote(enc: StoredRow['enc']): Promise<T> {
+    return (await decryptJson(this.key, enc)) as T;
+  }
+
   /** Decrypts a row sent by another device (same master key) and stores it as is. */
   async applyRemote(enc: StoredRow['enc']): Promise<void> {
     await this.write((await decryptJson(this.key, enc)) as T);

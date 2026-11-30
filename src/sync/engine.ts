@@ -101,9 +101,11 @@ export async function collectOutgoing(
 export async function applyIncoming(
   repos: Repositories,
   records: readonly IncomingRecord[],
-): Promise<{ received: number; conflicts: number }> {
+): Promise<{ received: number; conflicts: number; rewritten: string[] }> {
   let received = 0;
   let conflicts = 0;
+  /** Alerts rewritten here to keep a dismissal: to be sent back to the other devices. */
+  const rewritten: string[] = [];
   for (const remote of records) {
     if (remote.table === 'documents') {
       // Original files: only the metadata here; contents come with the file sync.
@@ -117,6 +119,16 @@ export async function applyIncoming(
       continue;
     }
     if (!isSyncedTable(remote.table)) continue;
+    if (remote.table === 'alerts') {
+      try {
+        const outcome = await applyAlert(repos, remote);
+        if (outcome !== 'skipped') received++;
+        if (outcome === 'rewritten') rewritten.push(remote.id);
+      } catch {
+        conflicts++;
+      }
+      continue;
+    }
     const repo = repos[remote.table];
     const local = await repo.updatedAtOf(remote.id);
     if (local !== undefined && local >= remote.updatedAt) continue;
@@ -127,7 +139,35 @@ export async function applyIncoming(
       conflicts++;
     }
   }
-  return { received, conflicts };
+  return { received, conflicts, rewritten };
+}
+
+/**
+ * Alerts are rewritten by every device when it recomputes them, so last write
+ * wins would bring back an alert dismissed on another device. A dismissal is
+ * kept whichever version wins, and rewritten (with a new date) when the
+ * winning version lacked it, so the other devices get it back.
+ */
+async function applyAlert(
+  repos: Repositories,
+  remote: IncomingRecord,
+): Promise<'applied' | 'rewritten' | 'skipped'> {
+  const localUpdatedAt = await repos.alerts.updatedAtOf(remote.id);
+  const local = await repos.alerts.get(remote.id);
+  const incoming = await repos.alerts.decryptRemote(remote.enc);
+  if (localUpdatedAt === undefined || localUpdatedAt < remote.updatedAt) {
+    if (local?.dismissedAt && !incoming.dismissedAt && !incoming.deletedAt) {
+      await repos.alerts.put({ ...incoming, dismissedAt: local.dismissedAt });
+      return 'rewritten';
+    }
+    await repos.alerts.applyRemote(remote.enc);
+    return 'applied';
+  }
+  if (local && !local.dismissedAt && incoming.dismissedAt && !incoming.deletedAt) {
+    await repos.alerts.put({ ...local, dismissedAt: incoming.dismissedAt });
+    return 'rewritten';
+  }
+  return 'skipped';
 }
 
 export async function syncNow(
@@ -152,6 +192,7 @@ export async function syncNow(
   let admin: boolean; // set by the first page (the loop runs at least once)
   let contributions: number | undefined;
   let movedTo: 'cloud' | undefined;
+  const rewritten = new Set<string>();
   for (;;) {
     const page = await api.pull(token, since);
     admin = page.admin;
@@ -160,9 +201,18 @@ export async function syncNow(
     const applied = await applyIncoming(repos, page.records);
     received += applied.received;
     conflicts += applied.conflicts;
+    for (const id of applied.rewritten) rewritten.add(id);
     since = page.latest;
     if (!page.more) break;
   }
+
+  // Dismissals kept over a newer version from another device go back to the server now.
+  const resend: OutgoingRecord[] = [];
+  for (const id of rewritten) {
+    const row = await repos.alerts.encryptedRow(id);
+    if (row) resend.push({ table: 'alerts', ...row });
+  }
+  for (const batch of batches(resend)) await api.push(token, batch);
 
   return {
     lastPulledSeq: since,
