@@ -249,6 +249,14 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
   const oneOffs = data.transactions.filter((transaction) => monthOf(transaction.date) === month);
   const lines = sortMonthItems(groupStatements(summary.items, invoices, contracts), order);
   const shown = lines.filter((item) => matches(item, filter));
+  // The month's purchases and one-off expenses, also listed in their own section.
+  const oneOffLines = lines.flatMap((item) => {
+    const transaction =
+      item.kind === 'transaction'
+        ? data.transactions.find((entry) => entry.id === item.transactionId)
+        : undefined;
+    return transaction ? [{ item, transaction }] : [];
+  });
 
   const transactionName = (transaction: SpendingTransaction) =>
     transaction.description || categoryName(transaction.category, data.categories);
@@ -599,6 +607,21 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
         open={groups.isOpen('oneOff')}
         onToggle={(open) => groups.setOpen('oneOff', open)}
       >
+        {oneOffLines.length > 0 && (
+          <ul className="list">
+            {oneOffLines.map(({ item, transaction }) => (
+              <TransactionLine
+                key={item.paymentId}
+                item={item}
+                name={nameOf(item)}
+                transaction={transaction}
+                warranty={data.warrantyByTransaction.get(transaction.id)}
+                onPaid={(paid) => void setPaid(item, paid)}
+                onMonth={onMonth}
+              />
+            ))}
+          </ul>
+        )}
         <OneOffSection month={month} onMonth={onMonth} />
       </GroupBlock>
     </>
