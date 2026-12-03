@@ -149,7 +149,7 @@ export function MonthPage() {
       <MonthTotals month={month} />
 
       {tab === 'summary' ? (
-        <SummaryView month={month} />
+        <SummaryView month={month} onMonth={setMonth} />
       ) : (
         <ExpensesView month={month} onMonth={setMonth} />
       )}

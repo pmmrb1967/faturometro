@@ -46,7 +46,16 @@ function summaryOf({ year: shown, current, spent, compared }: YearProgress): str
 }
 
 /** Money spent each month, against the same months of the year before and what came in. */
-export function YearChart({ progress, switcher }: { progress: YearProgress; switcher: ReactNode }) {
+export function YearChart({
+  progress,
+  switcher,
+  totals,
+}: {
+  progress: YearProgress;
+  switcher: ReactNode;
+  /** The year's totals, between the title and the chart. */
+  totals?: ReactNode;
+}) {
   const titleId = useId();
   const { plot, width } = useDrawingWidth();
   const { current, previous, income, spent, purchasesSince } = progress;
@@ -88,6 +97,7 @@ export function YearChart({ progress, switcher }: { progress: YearProgress; swit
         </span>
         {switcher}
       </figcaption>
+      {totals}
       <p className="muted spending-progress">{summary}</p>
       <div className="chart-plot" ref={plot}>
         <svg

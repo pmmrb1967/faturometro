@@ -5,6 +5,7 @@ import {
   expensesYear,
   householdSummary,
   oneOffYear,
+  periodWindow,
   type HouseholdInput,
 } from './household';
 import type { RecurringExpense } from './types';
@@ -27,6 +28,23 @@ describe('addMonths', () => {
     expect(addMonths('2026-10', -11)).toBe('2025-11');
     expect(addMonths('2026-12', 1)).toBe('2027-01');
     expect(addMonths('2026-01', -1)).toBe('2025-12');
+  });
+});
+
+describe('periodWindow', () => {
+  it('gives the months of each period and those it is compared with', () => {
+    expect(periodWindow('last12', '2026-03-14')).toEqual({
+      months: expect.arrayContaining(['2025-04', '2026-03']) as unknown,
+      previous: { first: '2024-04', last: '2025-03' },
+    });
+    expect(periodWindow('thisYear', '2026-03-14')).toEqual({
+      months: ['2026-01', '2026-02', '2026-03'],
+      previous: { first: '2025-01', last: '2025-03', until: '2025-03-14' },
+    });
+    expect(periodWindow('lastYear', '2026-03-14').previous).toEqual({
+      first: '2024-01',
+      last: '2024-12',
+    });
   });
 });
 
@@ -83,6 +101,45 @@ describe('householdSummary', () => {
     });
     expect(summary.previousTotalCents).toBe(3000);
     expect(summary.totalCents).toBe(4000);
+  });
+
+  it('this year: January to today, against the year before up to the same day', () => {
+    const summary = householdSummary({
+      contracts,
+      invoices: [
+        inv('net', '2025-01-01', 500),
+        inv('net', '2025-03-10', 1000),
+        // After the same day of the year before: left out of the comparison.
+        inv('net', '2025-03-20', 9000),
+        inv('net', '2025-12-01', 7000),
+        inv('net', '2026-01-05', 2000),
+        inv('net', '2026-03-12', 3000),
+      ],
+      today: '2026-03-14',
+      period: 'thisYear',
+    });
+    expect(summary.months.map(({ month }) => month)).toEqual(['2026-01', '2026-02', '2026-03']);
+    expect(summary.totalCents).toBe(5000);
+    expect(summary.previousTotalCents).toBe(1500);
+  });
+
+  it('last year: January to December, against the year before it', () => {
+    const summary = householdSummary({
+      contracts,
+      invoices: [
+        inv('net', '2024-01-05', 1000),
+        inv('net', '2024-12-20', 1000),
+        inv('net', '2025-01-05', 3000),
+        inv('net', '2025-12-20', 3000),
+        inv('net', '2026-01-05', 9999),
+      ],
+      today: '2026-03-14',
+      period: 'lastYear',
+    });
+    expect(summary.months).toHaveLength(12);
+    expect(summary.months[0]?.month).toBe('2025-01');
+    expect(summary.totalCents).toBe(6000);
+    expect(summary.previousTotalCents).toBe(2000);
   });
 
   it('forecasts only the active contracts, and nothing without invoices', () => {

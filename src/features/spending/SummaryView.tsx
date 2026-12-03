@@ -19,7 +19,13 @@ const copy = t.spending;
  * the month and the year and by category. The totals are above the tabs, the
  * same as in "Despesas"; the charts count only real amounts, no forecasts.
  */
-export function SummaryView({ month }: { month: string }) {
+export function SummaryView({
+  month,
+  onMonth,
+}: {
+  month: string;
+  onMonth?: (month: string) => void;
+}) {
   const { session } = useSession();
   const totals = useMonthTotals(month);
   const data = useLiveQuery(async () => {
@@ -76,6 +82,7 @@ export function SummaryView({ month }: { month: string }) {
           incomes={data.incomes}
           incomeCents={income.totalCents}
           {...(monthTotalCents !== undefined ? { monthTotalCents } : {})}
+          {...(onMonth ? { onMonth } : {})}
         />
         {summary.items.length > 0 && (
           <CategoryChart summary={summary} categoryLabel={label} itemName={itemName} />

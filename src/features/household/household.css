@@ -17,3 +17,7 @@
   white-space: nowrap;
   overflow-wrap: normal;
 }
+
+.household-periods {
+  margin: 0 0 12px;
+}

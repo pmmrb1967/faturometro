@@ -549,6 +549,26 @@ export const t = {
         `As compras só contam desde que as registas (desde ${month}).`,
       month: 'Mês',
       incomeKey: 'Receitas de cada mês',
+      otherYear: {
+        previous: (year: string) => `← Ver ${year}`,
+        next: (year: string) => `Ver ${year} →`,
+      },
+      totals: {
+        label: (year: string) => `Totais de ${year}`,
+        current: (month: string) =>
+          `De janeiro até ao fim de ${month}, como no mês: com o que ainda vence e as faturas previstas.`,
+        past: (year: string) => `Todo o ano de ${year}, de janeiro a dezembro.`,
+        income: 'Receitas',
+        total: 'Despesas',
+        balance: 'Saldo',
+        saved: 'Sobrou',
+        savedShare: (pct: string) => `${pct} % das receitas`,
+        balanceMonths: (months: number) =>
+          `O saldo conta só ${months === 1 ? 'o mês' : `os ${months} meses`} com receitas registadas.`,
+        unpaid: (count: number, total: string) =>
+          `${count === 1 ? '1 despesa já vencida está' : `${count} despesas já vencidas estão`} por marcar como paga${count === 1 ? '' : 's'} (${total}).`,
+        forecast: (amount: string) => `Inclui ${amount} em faturas previstas.`,
+      },
     },
     category: 'Categoria',
     categories: {
@@ -1033,11 +1053,27 @@ export const t = {
     },
   },
   household: {
-    title: 'A tua casa nos últimos 12 meses',
+    title: {
+      last12: () => 'A tua casa nos últimos 12 meses',
+      thisYear: (year: string) => `A tua casa em ${year}, até hoje`,
+      lastYear: (year: string) => `A tua casa em ${year}`,
+    },
+    periodsLabel: 'Período',
+    periods: {
+      last12: () => '12 meses',
+      thisYear: (year: string) => year,
+      lastYear: (year: string) => year,
+    },
+    /** What the period is compared with; `year` is the year before the one shown. */
+    against: {
+      last12: () => 'nos 12 meses anteriores',
+      thisYear: (year: string) => `no mesmo período de ${year}`,
+      lastYear: (year: string) => `em ${year}`,
+    },
     total: 'Total',
-    previous: (difference: string, pct: string, up: boolean) =>
-      `${up ? '+' : '−'}${difference} (${up ? '+' : '−'}${pct} %) do que nos 12 meses anteriores`,
-    same: 'O mesmo que nos 12 meses anteriores',
+    previous: (difference: string, pct: string, up: boolean, against: string) =>
+      `${up ? '+' : '−'}${difference} (${up ? '+' : '−'}${pct} %) do que ${against}`,
+    same: (against: string) => `O mesmo que ${against}`,
     bySector: 'Por tipo de despesa',
     share: (amount: string, pct: string) => `${amount} (${pct} %)`,
     chart: 'Faturas de cada mês',

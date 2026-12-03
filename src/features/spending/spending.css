@@ -133,6 +133,21 @@
   font-size: 0.9rem;
 }
 
+.spending-year-totals {
+  margin: 12px 0 8px;
+}
+
+.spending-year-totals p {
+  margin: 8px 0 0;
+}
+
+.spending-years {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+
 .spending-year-note {
   margin: 8px 0 0;
   font-size: 0.85rem;

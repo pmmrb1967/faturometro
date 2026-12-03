@@ -4,9 +4,11 @@ import { BarChart, type Bar, type Series } from '../../components/BarChart';
 import type { Sector } from '../../domain/types';
 import {
   expensesYear,
+  HOUSEHOLD_PERIODS,
   householdSummary,
   oneOffYear,
   type ExpensesYear,
+  type HouseholdPeriod,
 } from '../../domain/household';
 import { countedTransactions } from '../../domain/month';
 import { t } from '../../i18n/pt-PT';
@@ -15,6 +17,9 @@ import { formatCents } from '../../lib/money';
 import { today } from '../alerts/refresh';
 import { useSession } from '../auth/session-context';
 import { totalSwitchSavings } from '../contracts/switch-view';
+import { useRememberedOrder } from '../month/use-remembered-order';
+// The period tabs (`.compare-tabs`) are styled there.
+import '../compare/compare.css';
 import './household.css';
 
 const copy = t.household;
@@ -56,9 +61,29 @@ function remember(key: string, on: boolean) {
 const hasAny = (year: ExpensesYear | null): year is ExpensesYear =>
   year !== null && (year.totalCents !== 0 || year.forecastCents !== 0);
 
-/** The household's last 12 months and an estimate of the next 12 (Início). */
+/** The year a period shows, and the one it is compared with. */
+function periodYears(period: HouseholdPeriod, date: string) {
+  const year = Number(date.slice(0, 4));
+  const shown = period === 'lastYear' ? year - 1 : year;
+  return { shown: String(shown), before: String(shown - 1) };
+}
+
+/** The household's last 12 months, this year or the one before, and an estimate of the next 12 (Início). */
 export function HouseholdSection() {
   const { session } = useSession();
+  const [chosen, setPeriod] = useRememberedOrder('faturometro.household.period', HOUSEHOLD_PERIODS);
+  // Without invoices from last year, there is no "last year" to show.
+  const firstInvoice = useLiveQuery(
+    async () =>
+      session ? (await session.repos.invoices.list()).map((i) => i.issueDate).sort()[0] : undefined,
+    [session],
+  );
+  const lastYear = String(Number(today().slice(0, 4)) - 1);
+  const periods = HOUSEHOLD_PERIODS.filter(
+    (item) =>
+      item !== 'lastYear' || (firstInvoice !== undefined && firstInvoice <= `${lastYear}-12-31`),
+  );
+  const period: HouseholdPeriod = periods.includes(chosen) ? chosen : 'last12';
   const [withExpenses, setWithExpenses] = useState(() => saved(WITH_EXPENSES_KEY));
   const [withOneOff, setWithOneOff] = useState(() => saved(WITH_ONE_OFF_KEY));
   const summary = useLiveQuery(async () => {
@@ -75,13 +100,16 @@ export function HouseholdSection() {
     const recurring = expenses.filter((expense) => !expense.oneOff);
     const oneOff = countedTransactions(transactions, invoices);
     return {
-      ...householdSummary({ contracts, invoices, today: date }),
-      expenses: recurring.length > 0 ? expensesYear(recurring, date) : null,
-      oneOff: oneOff.length > 0 ? oneOffYear(oneOff, date) : null,
+      ...householdSummary({ contracts, invoices, today: date, period }),
+      expenses: recurring.length > 0 ? expensesYear(recurring, date, period) : null,
+      oneOff: oneOff.length > 0 ? oneOffYear(oneOff, date, period) : null,
       switchSavingCents: await totalSwitchSavings(session.repos),
     };
-  }, [session]);
+  }, [session, period]);
   if (!summary) return null;
+
+  const years = periodYears(period, today());
+  const against = copy.against[period](years.before);
 
   const hasExpenses = hasAny(summary.expenses);
   const hasOneOff = hasAny(summary.oneOff);
@@ -146,8 +174,22 @@ export function HouseholdSection() {
   return (
     <section aria-labelledby="household-title">
       <h2 id="household-title" className="section-title">
-        {copy.title}
+        {copy.title[period](years.shown)}
       </h2>
+      <div className="compare-tabs household-periods" role="tablist" aria-label={copy.periodsLabel}>
+        {periods.map((item) => (
+          <button
+            key={item}
+            type="button"
+            role="tab"
+            aria-selected={period === item}
+            className="compare-tab"
+            onClick={() => setPeriod(item)}
+          >
+            {copy.periods[item](periodYears(item, today()).shown)}
+          </button>
+        ))}
+      </div>
       {hasExpenses && (
         <label className="household-toggle">
           <input
@@ -207,11 +249,12 @@ export function HouseholdSection() {
       {previous !== undefined && (
         <p className="muted">
           {difference === 0 || previous === 0
-            ? copy.same
+            ? copy.same(against)
             : copy.previous(
                 formatCents(Math.abs(difference)),
                 percent.format((Math.abs(difference) / previous) * 100),
                 difference > 0,
+                against,
               )}
           {anyExtra && ` ${copy.previousInvoicesOnly(named)}`}
         </p>

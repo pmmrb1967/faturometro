@@ -1,6 +1,7 @@
 /**
- * The household's year (PLAN.md §13, next actions): what the last 12 months
- * cost, month by month and by sector, against the 12 before, and an estimate
+ * The household's year (PLAN.md §13, next actions): what a period (the last
+ * 12 months, this year up to today or the year before) cost, month by month and
+ * by sector, against the same period a year before, and an estimate
  * of the next 12. Each invoice counts in the month it was issued (what was
  * paid that month). Pure, no React.
  */
@@ -8,6 +9,51 @@ import type { Cents } from '../lib/money';
 import { expenseAmount, expenseDueDate } from './month';
 import { statementBills } from './statements';
 import type { Contract, Invoice, RecurringExpense, Sector, SpendingTransaction } from './types';
+
+/** The months shown: the last 12, this year up to today, or the whole year before. */
+export const HOUSEHOLD_PERIODS = ['last12', 'thisYear', 'lastYear'] as const;
+export type HouseholdPeriod = (typeof HOUSEHOLD_PERIODS)[number];
+
+export interface PeriodWindow {
+  /** Oldest first ("YYYY-MM"). */
+  months: string[];
+  /** What it is compared with: the same number of months, a year (or 12 months) before. */
+  previous: {
+    first: string;
+    last: string;
+    /** This year up to today: the year before only up to the same day. */
+    until?: string;
+  };
+}
+
+/** The months of a period, and those it is compared with. */
+export function periodWindow(period: HouseholdPeriod, today: string): PeriodWindow {
+  const current = monthOf(today);
+  const year = Number(today.slice(0, 4));
+  const run = (first: string, count: number) =>
+    Array.from({ length: count }, (_, i) => addMonths(first, i));
+  if (period === 'thisYear') {
+    const count = Number(today.slice(5, 7));
+    return {
+      months: run(`${year}-01`, count),
+      previous: {
+        first: `${year - 1}-01`,
+        last: addMonths(current, -12),
+        until: `${year - 1}${today.slice(4)}`,
+      },
+    };
+  }
+  if (period === 'lastYear') {
+    return {
+      months: run(`${year - 1}-01`, 12),
+      previous: { first: `${year - 2}-01`, last: `${year - 2}-12` },
+    };
+  }
+  return {
+    months: run(addMonths(current, -11), 12),
+    previous: { first: addMonths(current, -23), last: addMonths(current, -12) },
+  };
+}
 
 export interface HouseholdInput {
   contracts: Pick<Contract, 'id' | 'sector' | 'active' | 'usageBased'>[];
@@ -17,15 +63,17 @@ export interface HouseholdInput {
   >[];
   /** ISO date. */
   today: string;
+  /** The last 12 months when left out. */
+  period?: HouseholdPeriod;
 }
 
 export interface HouseholdSummary {
-  /** The last 12 months, oldest first ("YYYY-MM"), including the current one, by sector too. */
+  /** The months of the period, oldest first ("YYYY-MM"), the current one included, by sector too. */
   months: { month: string; totalCents: Cents; bySector: Partial<Record<Sector, Cents>> }[];
   totalCents: Cents;
-  /** The 12 months before, only when the history covers all of them. */
+  /** The period it is compared with, only when the history covers all of it. */
   previousTotalCents?: Cents;
-  /** Sectors with spending in the last 12 months, largest first. */
+  /** Sectors with spending in the period, largest first. */
   bySector: { sector: Sector; totalCents: Cents }[];
   /** Next 12 months for the active contracts with invoices; null without any. */
   forecastCents: Cents | null;
@@ -103,17 +151,21 @@ export interface ExpensesYear {
  * out of the comparison with the year before (typed later, they would look
  * like an increase).
  */
-export function expensesYear(expenses: readonly RecurringExpense[], today: string): ExpensesYear {
+export function expensesYear(
+  expenses: readonly RecurringExpense[],
+  today: string,
+  period: HouseholdPeriod = 'last12',
+): ExpensesYear {
   const current = monthOf(today);
   const inMonth = (month: string) =>
     expenses.reduce(
       (sum, expense) => sum + (expenseDueDate(expense, month) ? expenseAmount(expense, month) : 0),
       0,
     );
-  const months = Array.from({ length: 12 }, (_, i) => {
-    const month = addMonths(current, i - 11);
-    return { month, totalCents: inMonth(month) };
-  });
+  const months = periodWindow(period, today).months.map((month) => ({
+    month,
+    totalCents: inMonth(month),
+  }));
   const forecastCents = Array.from({ length: 12 }, (_, i) =>
     inMonth(addMonths(current, i + 1)),
   ).reduce((sum, value) => sum + value, 0);
@@ -132,6 +184,7 @@ export function expensesYear(expenses: readonly RecurringExpense[], today: strin
 export function oneOffYear(
   transactions: readonly Pick<SpendingTransaction, 'date' | 'amountCents'>[],
   today: string,
+  period: HouseholdPeriod = 'last12',
 ): ExpensesYear {
   const current = monthOf(today);
   const inMonth = (month: string) =>
@@ -140,10 +193,10 @@ export function oneOffYear(
         sum + (monthOf(transaction.date) === month ? transaction.amountCents : 0),
       0,
     );
-  const months = Array.from({ length: 12 }, (_, i) => {
-    const month = addMonths(current, i - 11);
-    return { month, totalCents: inMonth(month) };
-  });
+  const months = periodWindow(period, today).months.map((month) => ({
+    month,
+    totalCents: inMonth(month),
+  }));
   const forecastCents = Array.from({ length: 12 }, (_, i) =>
     inMonth(addMonths(current, i + 1)),
   ).reduce((sum, value) => sum + value, 0);
@@ -156,12 +209,14 @@ export function oneOffYear(
 
 export function householdSummary(input: HouseholdInput): HouseholdSummary {
   const current = monthOf(input.today);
+  // The forecast always looks at the last 12 months, whatever the period shown.
   const firstMonth = addMonths(current, -11);
-  const previousFirst = addMonths(current, -23);
+  const window = periodWindow(input.period ?? 'last12', input.today);
+  const { previous } = window;
   const sectorOf = new Map(input.contracts.map((contract) => [contract.id, contract.sector]));
 
-  const months = Array.from({ length: 12 }, (_, i) => ({
-    month: addMonths(firstMonth, i),
+  const months = window.months.map((month) => ({
+    month,
     totalCents: 0,
     bySector: {} as Partial<Record<Sector, Cents>>,
   }));
@@ -180,7 +235,11 @@ export function householdSummary(input: HouseholdInput): HouseholdSummary {
       const sector = sectorOf.get(invoice.contractId) ?? 'other';
       entry.bySector[sector] = (entry.bySector[sector] ?? 0) + invoice.totalCents;
       sectors.set(sector, (sectors.get(sector) ?? 0) + invoice.totalCents);
-    } else if (month >= previousFirst && month < firstMonth) {
+    } else if (
+      month >= previous.first &&
+      month <= previous.last &&
+      (!previous.until || invoice.issueDate <= previous.until)
+    ) {
       previousTotal += invoice.totalCents;
     }
   }
@@ -206,7 +265,7 @@ export function householdSummary(input: HouseholdInput): HouseholdSummary {
   return {
     months,
     totalCents: months.reduce((sum, entry) => sum + entry.totalCents, 0),
-    ...(earliest !== undefined && earliest <= previousFirst
+    ...(earliest !== undefined && earliest <= previous.first
       ? { previousTotalCents: previousTotal }
       : {}),
     bySector: [...sectors]

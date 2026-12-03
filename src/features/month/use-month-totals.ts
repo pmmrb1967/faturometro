@@ -2,16 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { forecastInvoices } from '../../domain/forecast';
 import { incomeMonth } from '../../domain/income';
 import { countedTransactions, monthSummary } from '../../domain/month';
+import { yearTotals } from '../../domain/year';
 import { today } from '../alerts/refresh';
 import { useSession } from '../auth/session-context';
 
-/**
- * The month's totals (forecasts and what is still to pay included) and its
- * income: the same numbers above the tabs and in the chart's sentence.
- */
-export function useMonthTotals(month: string) {
+function useTotalsData() {
   const { session } = useSession();
-  const data = useLiveQuery(async () => {
+  return useLiveQuery(async () => {
     if (!session) return null;
     const repos = session.repos;
     const [invoices, contracts, expenses, payments, transactions, incomes] = await Promise.all([
@@ -24,20 +21,39 @@ export function useMonthTotals(month: string) {
     ]);
     return { invoices, contracts, expenses, payments, transactions, incomes };
   }, [session]);
+}
 
-  if (!data) return null;
-  const date = today();
-  const summary = monthSummary(
-    month,
-    data.invoices,
-    data.expenses.filter((expense) => !expense.oneOff),
-    data.payments,
-    {
+type TotalsData = NonNullable<ReturnType<typeof useTotalsData>>;
+
+/** A month as "Este mês" counts it: forecasts and what is still to pay included. */
+function summaryOf(data: TotalsData, date: string) {
+  const recurring = data.expenses.filter((expense) => !expense.oneOff);
+  const forecasts = forecastInvoices(data.contracts, data.invoices, date);
+  const transactions = countedTransactions(data.transactions, data.invoices);
+  return (month: string) =>
+    monthSummary(month, data.invoices, recurring, data.payments, {
       today: date,
       contracts: data.contracts,
-      forecasts: forecastInvoices(data.contracts, data.invoices, date),
-      transactions: countedTransactions(data.transactions, data.invoices),
-    },
-  );
+      forecasts,
+      transactions,
+    });
+}
+
+/**
+ * The month's totals (forecasts and what is still to pay included) and its
+ * income: the same numbers above the tabs and in the chart's sentence.
+ */
+export function useMonthTotals(month: string) {
+  const data = useTotalsData();
+  if (!data) return null;
+  const summary = summaryOf(data, today())(month);
   return { summary, income: incomeMonth(month, data.incomes) };
+}
+
+/** The year's totals, counted month by month the same way as {@link useMonthTotals}. */
+export function useYearTotals(year: string) {
+  const data = useTotalsData();
+  if (!data) return null;
+  const date = today();
+  return yearTotals(year, summaryOf(data, date), (month) => incomeMonth(month, data.incomes), date);
 }
