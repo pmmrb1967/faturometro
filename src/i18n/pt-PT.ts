@@ -727,9 +727,14 @@ export const t = {
       },
       emptyFilter: 'Nada deste tipo neste mês.',
     },
-    addInvoice: {
-      title: 'Adicionar fatura',
-      summary: 'PDF, fotografia ou à mão',
+    invoices: {
+      title: 'Despesas periódicas com fatura',
+      summary: (count: number, total: string) =>
+        `${count === 1 ? '1 despesa' : `${count} despesas`} · ${total}`,
+      emptyMonth: 'Nenhuma neste mês.',
+      intro:
+        'Luz, gás, água, telecomunicações, seguros e outras despesas que chegam com fatura. As previstas (≈) são substituídas pela fatura quando a carregares. As compras e as despesas de uma só vez, mesmo com fatura, ficam em Gastos e despesas pontuais.',
+      all: 'Ver todas as faturas',
     },
     oneOff: {
       title: 'Gastos e despesas pontuais',
@@ -2353,7 +2358,7 @@ export const t = {
   ingest: {
     title: 'Adicionar fatura',
     intro:
-      'Escolhe o PDF descarregado da área de cliente ou tira uma fotografia à fatura em papel.',
+      'Escolhe o PDF descarregado da área de cliente ou tira uma fotografia à fatura em papel. Nos seguros, podes carregar também a carta de renovação, as condições particulares ou uma proposta: os dados ficam no contrato.',
     chooseFile: 'Escolher ficheiro',
     pages: {
       hint: 'A fatura tem mais páginas? Fotografa-as antes de pedir à IA, para que leia tudo.',

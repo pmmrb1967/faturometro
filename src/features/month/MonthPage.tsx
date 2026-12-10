@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router';
 import { Field, SelectField } from '../../components/Field';
 import { GroupBlock } from '../../components/GroupBlock';
 import { useOpenGroups } from '../../components/group-state';
@@ -37,7 +38,6 @@ import { useSession } from '../auth/session-context';
 import { CategorySelect } from '../categories/CategorySelect';
 import { categoryName, useCustomCategories } from '../categories/use-categories';
 import { AddInvoice } from '../ingest/AddInvoice';
-import { ProviderCoverage } from '../ingest/ProviderCoverage';
 import { IncomeSection } from '../spending/IncomeSection';
 import { SummaryView } from '../spending/SummaryView';
 import { TransactionForm } from '../spending/TransactionForm';
@@ -258,6 +258,9 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
     return transaction ? [{ item, transaction }] : [];
   });
 
+  // The month's invoices (and the ones forecast), also listed in their own section.
+  const invoiceLines = lines.filter((item) => matches(item, 'invoice'));
+
   const transactionName = (transaction: SpendingTransaction) =>
     transaction.description || categoryName(transaction.category, data.categories);
 
@@ -336,6 +339,112 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
     setEditing(null);
   }
 
+  /** One line of the month: an invoice (or a statement), a forecast, an expense or a purchase. */
+  const renderLine = (item: MonthItem) => {
+    const name = nameOf(item);
+    if (item.kind === 'forecast') {
+      return (
+        <li key={item.paymentId} className="list-item month-item is-forecast kind-forecast">
+          <span className="month-check" aria-hidden="true" />
+          <strong>{name}</strong>
+          <span className="amount">{copy.forecastAmount(formatCents(item.amountCents))}</span>
+          <span className="meta">
+            {item.debitDate
+              ? copy.forecastDebit(formatIsoDate(item.date))
+              : item.hasDueDate
+                ? copy.forecastDue(formatIsoDate(item.date))
+                : copy.forecastIssued(formatIsoDate(item.date))}
+            {item.late && ` · ${copy.forecastLate}`}
+          </span>
+          <KindTag kind="forecast" />
+        </li>
+      );
+    }
+    const transaction =
+      item.kind === 'transaction'
+        ? data.transactions.find((entry) => entry.id === item.transactionId)
+        : undefined;
+    if (transaction) {
+      return (
+        <TransactionLine
+          key={item.paymentId}
+          item={item}
+          name={name}
+          transaction={transaction}
+          warranty={data.warrantyByTransaction.get(transaction.id)}
+          onPaid={(paid) => void setPaid(item, paid)}
+          onMonth={onMonth}
+        />
+      );
+    }
+    const expense = data.expenses.find((candidate) => candidate.id === item.expenseId);
+    if (expense && editing?.id === expense.id && editing.place === 'line') {
+      return (
+        <li key={item.paymentId}>
+          <ExpenseForm initial={expense} month={month} onDone={saveExpense} />
+        </li>
+      );
+    }
+    return (
+      <li
+        key={item.paymentId}
+        className={`list-item month-item kind-${lineKind(item)}${item.paidOn ? ' is-paid' : ''}`}
+      >
+        <PaidCheck item={item} name={name} onPaid={(paid) => void setPaid(item, paid)} />
+        <strong>{name}</strong>
+        <span className="amount">{formatCents(item.amountCents)}</span>
+        <span className="meta">
+          {item.debitDate
+            ? copy.debit(formatIsoDate(item.debitDate))
+            : item.hasDueDate
+              ? copy.due(formatIsoDate(item.date))
+              : item.autoPaid
+                ? copy.issuedOn(formatIsoDate(item.date))
+                : copy.issued(formatIsoDate(item.date))}
+          {item.paidOn &&
+            ` · ${
+              item.autoPaid && item.debitDate
+                ? copy.autoPaid
+                : item.autoPaid
+                  ? copy.receiptPaid(formatIsoDate(item.paidOn))
+                  : copy.paidOn(formatIsoDate(item.paidOn))
+            }`}
+        </span>
+        <KindTag kind={lineKind(item)} />
+        {item.parts && (
+          <div className="month-parts">
+            <button
+              type="button"
+              className="action-secondary action-compact"
+              aria-expanded={opened.has(item.paymentId)}
+              onClick={() => toggleOpen(item.paymentId)}
+            >
+              {opened.has(item.paymentId)
+                ? copy.statementHide
+                : copy.statementShow(item.parts.length)}
+            </button>
+            {opened.has(item.paymentId) && (
+              <ul>
+                {item.parts.map((part) => (
+                  <li key={part.paymentId}>
+                    <span>{issuerOf(part)}</span>
+                    <span className="amount">{formatCents(part.amountCents)}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        )}
+        {expense && (
+          <ExpenseActions
+            expense={expense}
+            onEdit={() => setEditing({ id: expense.id, place: 'line' })}
+          />
+        )}
+      </li>
+    );
+  };
+
   return (
     <>
       <GroupBlock
@@ -386,121 +495,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
                     )}
               </p>
             )}
-            <ul className="list">
-              {shown.map((item) => {
-                const name = nameOf(item);
-                if (item.kind === 'forecast') {
-                  return (
-                    <li
-                      key={item.paymentId}
-                      className="list-item month-item is-forecast kind-forecast"
-                    >
-                      <span className="month-check" aria-hidden="true" />
-                      <strong>{name}</strong>
-                      <span className="amount">
-                        {copy.forecastAmount(formatCents(item.amountCents))}
-                      </span>
-                      <span className="meta">
-                        {item.debitDate
-                          ? copy.forecastDebit(formatIsoDate(item.date))
-                          : item.hasDueDate
-                            ? copy.forecastDue(formatIsoDate(item.date))
-                            : copy.forecastIssued(formatIsoDate(item.date))}
-                        {item.late && ` · ${copy.forecastLate}`}
-                      </span>
-                      <KindTag kind="forecast" />
-                    </li>
-                  );
-                }
-                const transaction =
-                  item.kind === 'transaction'
-                    ? data.transactions.find((entry) => entry.id === item.transactionId)
-                    : undefined;
-                if (transaction) {
-                  return (
-                    <TransactionLine
-                      key={item.paymentId}
-                      item={item}
-                      name={name}
-                      transaction={transaction}
-                      warranty={data.warrantyByTransaction.get(transaction.id)}
-                      onPaid={(paid) => void setPaid(item, paid)}
-                      onMonth={onMonth}
-                    />
-                  );
-                }
-                const expense = data.expenses.find((candidate) => candidate.id === item.expenseId);
-                if (expense && editing?.id === expense.id && editing.place === 'line') {
-                  return (
-                    <li key={item.paymentId}>
-                      <ExpenseForm initial={expense} month={month} onDone={saveExpense} />
-                    </li>
-                  );
-                }
-                return (
-                  <li
-                    key={item.paymentId}
-                    className={`list-item month-item kind-${lineKind(item)}${item.paidOn ? ' is-paid' : ''}`}
-                  >
-                    <PaidCheck
-                      item={item}
-                      name={name}
-                      onPaid={(paid) => void setPaid(item, paid)}
-                    />
-                    <strong>{name}</strong>
-                    <span className="amount">{formatCents(item.amountCents)}</span>
-                    <span className="meta">
-                      {item.debitDate
-                        ? copy.debit(formatIsoDate(item.debitDate))
-                        : item.hasDueDate
-                          ? copy.due(formatIsoDate(item.date))
-                          : item.autoPaid
-                            ? copy.issuedOn(formatIsoDate(item.date))
-                            : copy.issued(formatIsoDate(item.date))}
-                      {item.paidOn &&
-                        ` · ${
-                          item.autoPaid && item.debitDate
-                            ? copy.autoPaid
-                            : item.autoPaid
-                              ? copy.receiptPaid(formatIsoDate(item.paidOn))
-                              : copy.paidOn(formatIsoDate(item.paidOn))
-                        }`}
-                    </span>
-                    <KindTag kind={lineKind(item)} />
-                    {item.parts && (
-                      <div className="month-parts">
-                        <button
-                          type="button"
-                          className="action-secondary action-compact"
-                          aria-expanded={opened.has(item.paymentId)}
-                          onClick={() => toggleOpen(item.paymentId)}
-                        >
-                          {opened.has(item.paymentId)
-                            ? copy.statementHide
-                            : copy.statementShow(item.parts.length)}
-                        </button>
-                        {opened.has(item.paymentId) && (
-                          <ul>
-                            {item.parts.map((part) => (
-                              <li key={part.paymentId}>
-                                <span>{issuerOf(part)}</span>
-                                <span className="amount">{formatCents(part.amountCents)}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-                    )}
-                    {expense && (
-                      <ExpenseActions
-                        expense={expense}
-                        onEdit={() => setEditing({ id: expense.id, place: 'line' })}
-                      />
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <ul className="list">{shown.map(renderLine)}</ul>
           </>
         )}
       </GroupBlock>
@@ -519,13 +514,28 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
       </GroupBlock>
 
       <GroupBlock
-        title={copy.addInvoice.title}
-        summary={copy.addInvoice.summary}
+        title={copy.invoices.title}
+        summary={
+          invoiceLines.length === 0
+            ? copy.invoices.emptyMonth
+            : copy.invoices.summary(
+                invoiceLines.length,
+                formatCents(sumCents(invoiceLines.map((item) => item.amountCents))),
+              )
+        }
         open={groups.isOpen('invoice')}
         onToggle={(open) => groups.setOpen('invoice', open)}
       >
+        <p className="muted">{copy.invoices.intro}</p>
+        {invoiceLines.length === 0 ? (
+          <p className="muted">{copy.invoices.emptyMonth}</p>
+        ) : (
+          <ul className="list">{invoiceLines.map(renderLine)}</ul>
+        )}
         <AddInvoice />
-        <ProviderCoverage />
+        <p>
+          <Link to="/app/faturas">{copy.invoices.all}</Link>
+        </p>
       </GroupBlock>
 
       <GroupBlock
