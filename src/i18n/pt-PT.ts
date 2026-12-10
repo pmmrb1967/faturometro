@@ -792,6 +792,17 @@ export const t = {
       category: 'Categoria (para o Resumo)',
       empty: 'Ainda não acrescentaste nenhuma.',
       emptyMonth: 'Nenhuma neste mês.',
+      groups: {
+        thisMonth: 'Neste mês',
+        otherMonths: 'Noutros meses',
+        inactive: (count: number) =>
+          count === 1
+            ? '1 terminada ou ainda por começar'
+            : `${count} terminadas ou ainda por começar`,
+      },
+      next: (month: string) => `Próxima em ${month}`,
+      noNext: 'Não volta a vencer',
+      ended: 'Terminada',
       add: 'Acrescentar despesa',
       listSummary: (count: number, total: string) =>
         `${count === 1 ? '1 despesa' : `${count} despesas`} · ${total}`,

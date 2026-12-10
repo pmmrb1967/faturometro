@@ -95,6 +95,19 @@ export function expenseDueDate(
   return `${month}-${String(day).padStart(2, '0')}`;
 }
 
+/** First month after `month` in which a recurring expense is due, or null when it never is again. */
+export function nextExpenseMonth(
+  expense: Pick<RecurringExpense, 'startMonth' | 'endMonth' | 'everyMonths' | 'dueDay'>,
+  month: string,
+): string | null {
+  const from = expense.startMonth > month ? expense.startMonth : addMonthsTo(month, 1);
+  for (let step = 0; step < Math.max(expense.everyMonths, 1); step += 1) {
+    const candidate = addMonthsTo(from, step);
+    if (expenseDueDate(expense, candidate)) return candidate;
+  }
+  return null;
+}
+
 /** Amount of a recurring expense in a month (the latest change already started). */
 export function expenseAmount(
   expense: Pick<RecurringExpense, 'amountCents' | 'amountChanges'>,

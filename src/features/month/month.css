@@ -185,3 +185,22 @@
   padding: 0 6px;
   font-weight: 600;
 }
+
+.month-expenses-heading {
+  margin: 16px 0 8px;
+  font-size: 0.95rem;
+}
+
+/* Recurring expenses not due this month: still there to change, but quieter. */
+.month-expenses-other .list-item strong {
+  color: var(--muted);
+}
+
+.month-expenses-inactive {
+  margin: 16px 0 8px;
+}
+
+.month-expenses-inactive summary {
+  cursor: pointer;
+  color: var(--muted);
+}

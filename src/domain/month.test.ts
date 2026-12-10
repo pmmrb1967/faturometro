@@ -8,6 +8,7 @@ import {
   expenseDueDate,
   groupStatements,
   invoicePaid,
+  nextExpenseMonth,
   monthSummary,
   paymentId,
   sortMonthItems,
@@ -62,6 +63,26 @@ describe('addMonthsTo', () => {
     expect(addMonthsTo('2026-12', 1)).toBe('2027-01');
     expect(addMonthsTo('2026-01', -1)).toBe('2025-12');
     expect(addMonthsTo('2026-10', 14)).toBe('2027-12');
+  });
+});
+
+describe('nextExpenseMonth', () => {
+  it('the next month it is due, after the one shown', () => {
+    const quarterly = expense({ everyMonths: 3, startMonth: '2026-02' });
+    expect(nextExpenseMonth(quarterly, '2026-02')).toBe('2026-05');
+    expect(nextExpenseMonth(quarterly, '2026-03')).toBe('2026-05');
+    expect(nextExpenseMonth(quarterly, '2026-12')).toBe('2027-02');
+  });
+
+  it('its first month, when it has not started yet', () => {
+    const yearly = expense({ everyMonths: 12, startMonth: '2027-04' });
+    expect(nextExpenseMonth(yearly, '2026-12')).toBe('2027-04');
+  });
+
+  it('none when it ends before it is due again', () => {
+    const quarterly = expense({ everyMonths: 3, startMonth: '2026-02', endMonth: '2026-06' });
+    expect(nextExpenseMonth(quarterly, '2026-05')).toBeNull();
+    expect(nextExpenseMonth(quarterly, '2026-07')).toBeNull();
   });
 });
 

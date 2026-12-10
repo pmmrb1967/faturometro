@@ -14,6 +14,7 @@ import {
   expenseDueDate,
   groupStatements,
   MONTH_ORDERS,
+  nextExpenseMonth,
   monthOf,
   monthSummary,
   sortMonthItems,
@@ -242,10 +243,16 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
     transactions: data.transactions,
   });
   const income = incomeMonth(month, data.incomes);
-  // Recurring expenses between their first and last month (due this month or not).
-  const active = recurring
-    .filter((expense) => expenseActive(expense, month))
-    .sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  // Every recurring expense, in three groups: due this month, due in other
+  // months (between their first and last month), and ended or not started yet.
+  const byName = [...recurring].sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+  const dueExpenses = byName
+    .filter((expense) => expenseDueDate(expense, month) !== null)
+    .sort((a, b) => a.dueDay - b.dueDay || a.name.localeCompare(b.name, 'pt'));
+  const otherExpenses = byName.filter(
+    (expense) => expenseActive(expense, month) && expenseDueDate(expense, month) === null,
+  );
+  const inactiveExpenses = byName.filter((expense) => !expenseActive(expense, month));
   const oneOffs = data.transactions.filter((transaction) => monthOf(transaction.date) === month);
   const lines = sortMonthItems(groupStatements(summary.items, invoices, contracts), order);
   const shown = lines.filter((item) => matches(item, filter));
@@ -338,6 +345,36 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
     if (expense) await repos.expenses.put(expense);
     setEditing(null);
   }
+
+  /** A recurring expense in its block: when it is due, its terms and its actions. */
+  const renderExpense = (expense: RecurringExpense, when: string, canStop: boolean) =>
+    editing?.id === expense.id && editing.place === 'section' ? (
+      <li key={expense.id}>
+        <ExpenseForm initial={expense} month={month} onDone={saveExpense} />
+      </li>
+    ) : (
+      <li key={expense.id} className="list-item month-expense">
+        <strong>{expense.name}</strong>
+        <span className="meta">
+          {when}
+          {' · '}
+          {copy.expenses.summary(
+            formatCents(expenseAmount(expense, month)),
+            frequencyOf(expense),
+            expense.dueDay,
+          )}
+          {' · '}
+          {expense.endMonth
+            ? copy.expenses.between(formatMonth(expense.startMonth), formatMonth(expense.endMonth))
+            : copy.expenses.since(formatMonth(expense.startMonth))}
+        </span>
+        <ExpenseActions
+          expense={expense}
+          {...(canStop ? { stopFrom: month } : {})}
+          onEdit={() => setEditing({ id: expense.id, place: 'section' })}
+        />
+      </li>
+    );
 
   /** One line of the month: an invoice (or a statement), a forecast, an expense or a purchase. */
   const renderLine = (item: MonthItem) => {
@@ -541,57 +578,67 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
       <GroupBlock
         title={copy.expenses.title}
         summary={
-          active.length === 0
+          dueExpenses.length === 0
             ? copy.expenses.emptyMonth
             : copy.expenses.listSummary(
-                active.length,
-                formatCents(
-                  active.reduce((sum, expense) => sum + expenseAmount(expense, month), 0),
-                ),
+                dueExpenses.length,
+                formatCents(sumCents(dueExpenses.map((expense) => expenseAmount(expense, month)))),
               )
         }
         open={groups.isOpen('expenses')}
         onToggle={(open) => groups.setOpen('expenses', open)}
       >
         <p className="muted">{copy.expenses.intro}</p>
-        {active.length === 0 && (
-          <p className="muted">
-            {recurring.length === 0 ? copy.expenses.empty : copy.expenses.emptyMonth}
-          </p>
-        )}
-        {active.length > 0 && (
-          <ul className="list">
-            {active.map((expense) =>
-              editing?.id === expense.id && editing.place === 'section' ? (
-                <li key={expense.id}>
-                  <ExpenseForm initial={expense} month={month} onDone={saveExpense} />
-                </li>
-              ) : (
-                <li key={expense.id} className="list-item month-expense">
-                  <strong>{expense.name}</strong>
-                  <span className="meta">
-                    {copy.expenses.summary(
-                      formatCents(expenseAmount(expense, month)),
-                      frequencyOf(expense),
-                      expense.dueDay,
-                    )}
-                    {' · '}
-                    {expense.endMonth
-                      ? copy.expenses.between(
-                          formatMonth(expense.startMonth),
-                          formatMonth(expense.endMonth),
-                        )
-                      : copy.expenses.since(formatMonth(expense.startMonth))}
-                  </span>
-                  <ExpenseActions
-                    expense={expense}
-                    stopFrom={month}
-                    onEdit={() => setEditing({ id: expense.id, place: 'section' })}
-                  />
-                </li>
-              ),
+        {recurring.length === 0 ? (
+          <p className="muted">{copy.expenses.empty}</p>
+        ) : (
+          <>
+            <h3 className="month-expenses-heading">{copy.expenses.groups.thisMonth}</h3>
+            {dueExpenses.length === 0 ? (
+              <p className="muted">{copy.expenses.emptyMonth}</p>
+            ) : (
+              <ul className="list">
+                {dueExpenses.map((expense) =>
+                  renderExpense(
+                    expense,
+                    copy.due(formatIsoDate(expenseDueDate(expense, month) ?? '')),
+                    true,
+                  ),
+                )}
+              </ul>
             )}
-          </ul>
+            {otherExpenses.length > 0 && (
+              <>
+                <h3 className="month-expenses-heading">{copy.expenses.groups.otherMonths}</h3>
+                <ul className="list month-expenses-other">
+                  {otherExpenses.map((expense) => {
+                    const next = nextExpenseMonth(expense, month);
+                    return renderExpense(
+                      expense,
+                      next ? copy.expenses.next(formatMonth(next)) : copy.expenses.noNext,
+                      true,
+                    );
+                  })}
+                </ul>
+              </>
+            )}
+            {inactiveExpenses.length > 0 && (
+              <details className="month-expenses-inactive">
+                <summary>{copy.expenses.groups.inactive(inactiveExpenses.length)}</summary>
+                <ul className="list month-expenses-other">
+                  {inactiveExpenses.map((expense) =>
+                    renderExpense(
+                      expense,
+                      expense.startMonth > month
+                        ? copy.expenses.next(formatMonth(expense.startMonth))
+                        : copy.expenses.ended,
+                      false,
+                    ),
+                  )}
+                </ul>
+              </details>
+            )}
+          </>
         )}
         {editing?.id === 'new' ? (
           <ExpenseForm month={month} onDone={saveExpense} />
