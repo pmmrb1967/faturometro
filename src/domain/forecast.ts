@@ -26,6 +26,11 @@ const SAME_SEASON_DAYS = 20;
 const DAYS_PER_MONTH = 30.44;
 const DAYS_PER_YEAR = 365;
 const DAY_MS = 86_400_000;
+/**
+ * Days a payment can come before its invoice: receipts issued after the
+ * direct debit (Fidelidade, two to four days later). Earlier is a misreading.
+ */
+const PAID_BEFORE_ISSUE_DAYS = 10;
 const FREQUENCY_MONTHS: Record<BillingFrequency, number> = {
   monthly: 1,
   bimonthly: 2,
@@ -105,7 +110,7 @@ function receiptIntervalDays(receipt: Invoice): number | null {
 }
 
 /**
- * Days from issue to payment, from the recent invoices, and whether the latest
+ * Days from issue to payment (negative for a receipt issued after the debit), from the recent invoices, and whether the latest
  * is paid by direct debit; null when none says when it is paid.
  */
 function paymentDelay(
@@ -114,7 +119,9 @@ function paymentDelay(
 ): { days: number; debit: boolean } | null {
   const delays = recent.flatMap((invoice) => {
     const paid = debitDateOf(invoice, contract) ?? invoice.dueDate;
-    return paid && paid >= invoice.issueDate ? [daysBetween(invoice.issueDate, paid)] : [];
+    if (!paid) return [];
+    const days = daysBetween(invoice.issueDate, paid);
+    return days >= -PAID_BEFORE_ISSUE_DAYS ? [days] : [];
   });
   if (delays.length === 0) return null;
   return { days: median(delays), debit: debitDateOf(recent.at(-1)!, contract) !== undefined };

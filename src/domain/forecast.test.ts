@@ -118,6 +118,25 @@ describe('forecastInvoices', () => {
     ).toMatchObject({ date: '2026-11-20', debit: true });
   });
 
+  it('a receipt issued a few days after the debit: the next debit, before the next receipt', () => {
+    const receipts = [
+      invoice('r1', '2026-09-30', 1843, { directDebitDate: '2026-09-28' }),
+      invoice('r2', '2026-10-30', 1843, { directDebitDate: '2026-10-28' }),
+      invoice('r3', '2026-12-02', 1843, { directDebitDate: '2026-11-30' }),
+    ];
+    expect(forecastInvoices([contract()], receipts, '2026-12-10', 1)[0]).toMatchObject({
+      issueDate: '2027-01-02',
+      date: '2026-12-31',
+      debit: true,
+    });
+    // A date long before the issue is a misreading, not when it is paid.
+    const misread = monthly.map((item) => ({ ...item, dueDate: '2025-01-01' }));
+    expect(forecastInvoices([contract()], misread, '2026-10-26', 1)[0]).toMatchObject({
+      date: '2026-11-05',
+      hasDueDate: false,
+    });
+  });
+
   it('consumption sectors: the invoice from the same time last year, else the latest average', () => {
     const electricity = contract({ sector: 'electricity' });
     const invoices = [
