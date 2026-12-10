@@ -1,12 +1,13 @@
 /**
  * Invoices still to come: for each active contract with at least two
- * invoices (or one yearly insurance receipt), the next ones at its usual
+ * invoices (or one insurance receipt with a regular period), the next ones at its usual
  * rhythm, with an estimated amount, up to a number of months ahead. Never stored: recomputed from the invoices, so a
  * real invoice takes the place of its forecast as soon as it is added.
  * Pure: no React, no database.
  */
 import type { Cents } from '../lib/money';
 import { daysBetween, invoiceRhythm, median } from './alerts';
+import { billingFrequency, type BillingFrequency } from './grouping';
 import { isYearlyReceipt } from './insurance';
 import { statementBills } from './statements';
 import { addMonthsTo, debitDateOf, monthOf } from './month';
@@ -25,6 +26,13 @@ const SAME_SEASON_DAYS = 20;
 const DAYS_PER_MONTH = 30.44;
 const DAYS_PER_YEAR = 365;
 const DAY_MS = 86_400_000;
+const FREQUENCY_MONTHS: Record<BillingFrequency, number> = {
+  monthly: 1,
+  bimonthly: 2,
+  quarterly: 3,
+  semiannual: 6,
+  annual: 12,
+};
 
 export interface ForecastInvoice {
   contractId: string;
@@ -60,10 +68,10 @@ export function forecastInvoices(
     const history = contract.usageBased ? statementBills(own) : own;
     const latest = history.at(-1);
     if (!latest) continue;
-    // A single yearly receipt is enough: the policy renews every year.
+    // A single insurance receipt is enough when its period says how often it is paid.
     const intervalDays =
       invoiceRhythm(history, 1)?.intervalDays ??
-      (contract.sector === 'insurance' && isYearlyReceipt(latest) ? DAYS_PER_YEAR : null);
+      (contract.sector === 'insurance' ? receiptIntervalDays(latest) : null);
     if (intervalDays === null) continue;
     const payment = paymentDelay(history.slice(-RECENT_INVOICES), contract);
     const next = stepper(intervalDays);
@@ -83,6 +91,17 @@ export function forecastInvoices(
     }
   }
   return forecasts.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+/**
+ * Rhythm of an insurance policy from one receipt: yearly when it covers a year
+ * (the policy renews every year), else the months of its period (a monthly or
+ * quarterly instalment); null when it has no period, or an irregular one.
+ */
+function receiptIntervalDays(receipt: Invoice): number | null {
+  if (isYearlyReceipt(receipt)) return DAYS_PER_YEAR;
+  const frequency = billingFrequency(receipt.periodStart, receipt.periodEnd);
+  return frequency ? FREQUENCY_MONTHS[frequency] * DAYS_PER_MONTH : null;
 }
 
 /**

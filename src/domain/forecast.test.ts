@@ -191,14 +191,45 @@ describe('insurance', () => {
         amountCents: 32000,
       },
     ]);
-    // A monthly instalment alone says nothing about the rhythm.
-    const instalment = invoice('m', '2026-10-01', 2700, {
+  });
+
+  it('a single monthly or quarterly receipt: its period says how often it is paid', () => {
+    const monthlyReceipt = invoice('m', '2026-10-01', 2700, {
       periodStart: '2026-10-01',
       periodEnd: '2026-10-31',
+      dueDate: '2026-10-05',
+    });
+    const forecasts = forecastInvoices(
+      [contract({ sector: 'insurance' })],
+      [monthlyReceipt],
+      '2026-10-26',
+      3,
+    );
+    expect(forecasts.map((forecast) => [forecast.date, forecast.amountCents])).toEqual([
+      ['2026-11-05', 2700],
+      ['2026-12-05', 2700],
+      ['2027-01-05', 2700],
+    ]);
+    const quarterlyReceipt = invoice('q', '2026-10-01', 8100, {
+      periodStart: '2026-10-01',
+      periodEnd: '2026-12-31',
     });
     expect(
-      forecastInvoices([contract({ sector: 'insurance' })], [instalment], '2026-10-26'),
-    ).toEqual([]);
+      forecastInvoices([contract({ sector: 'insurance' })], [quarterlyReceipt], '2026-10-26').map(
+        (forecast) => forecast.issueDate,
+      ),
+    ).toEqual(['2027-01-01', '2027-04-01', '2027-07-01', '2027-10-01']);
+  });
+
+  it('a receipt without a period, or an irregular one, is not enough', () => {
+    const insurance = contract({ sector: 'insurance' });
+    const noPeriod = invoice('n', '2026-10-01', 2700);
+    const irregular = invoice('i', '2026-10-01', 2700, {
+      periodStart: '2026-10-01',
+      periodEnd: '2026-11-15',
+    });
+    expect(forecastInvoices([insurance], [noPeriod], '2026-10-26')).toEqual([]);
+    expect(forecastInvoices([insurance], [irregular], '2026-10-26')).toEqual([]);
   });
 
   const renewal = { date: '2027-03-01', currentCents: 32000, nextCents: 34400 };
