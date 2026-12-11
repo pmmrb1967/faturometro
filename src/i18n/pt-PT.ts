@@ -718,14 +718,6 @@ export const t = {
       title: 'Despesas deste mês',
       summary: (count: number, total: string) =>
         `${count === 1 ? '1 despesa' : `${count} despesas`} · ${total}`,
-      filter: 'Mostrar',
-      filters: {
-        all: 'Todas',
-        invoice: 'Com fatura',
-        expense: 'Periódicas sem fatura',
-        transaction: 'Gastos e pontuais',
-      },
-      emptyFilter: 'Nada deste tipo neste mês.',
     },
     invoices: {
       title: 'Despesas periódicas com fatura',

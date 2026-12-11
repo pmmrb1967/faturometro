@@ -67,8 +67,6 @@ const copy = t.month;
 
 type SavedExpense = Omit<RecurringExpense, 'updatedAt'>;
 
-const FILTERS = ['all', 'invoice', 'expense', 'transaction'] as const;
-type Filter = (typeof FILTERS)[number];
 
 /** A link can ask for a tab (alerts open "Despesas"); otherwise, the last one on this device. */
 function firstTab(): Tab {
@@ -158,10 +156,9 @@ export function MonthPage() {
   );
 }
 
-function matches(item: MonthItem, filter: Filter): boolean {
-  if (filter === 'all') return true;
-  if (filter === 'invoice') return item.kind === 'invoice' || item.kind === 'forecast';
-  return item.kind === filter;
+/** An invoice of the month, or one forecast. */
+function isInvoice(item: MonthItem): boolean {
+  return item.kind === 'invoice' || item.kind === 'forecast';
 }
 
 /**
@@ -175,7 +172,6 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
   const [editing, setEditing] = useState<{ id: string; place: 'line' | 'section' } | null>(null);
   const groups = useOpenGroups(OPEN_GROUPS_KEY, (group) => group === LIST);
   const [order, setOrder] = useRememberedOrder('faturometro.month.order', MONTH_ORDERS);
-  const [filter, setFilter] = useState<Filter>('all');
   /** Statements (Via Verde) showing their invoices. */
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
   const [shownMonth, setShownMonth] = useState(month);
@@ -255,7 +251,6 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
   const inactiveExpenses = byName.filter((expense) => !expenseActive(expense, month));
   const oneOffs = data.transactions.filter((transaction) => monthOf(transaction.date) === month);
   const lines = sortMonthItems(groupStatements(summary.items, invoices, contracts), order);
-  const shown = lines.filter((item) => matches(item, filter));
   // The month's purchases and one-off expenses, also listed in their own section.
   const oneOffLines = lines.flatMap((item) => {
     const transaction =
@@ -266,7 +261,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
   });
 
   // The month's invoices (and the ones forecast), also listed in their own section.
-  const invoiceLines = lines.filter((item) => matches(item, 'invoice'));
+  const invoiceLines = lines.filter(isInvoice);
 
   const transactionName = (transaction: SpendingTransaction) =>
     transaction.description || categoryName(transaction.category, data.categories);
@@ -503,18 +498,6 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
             {summary.items.length > 1 && (
               <div className="spending-controls">
                 <SelectField
-                  id="month-filter"
-                  label={copy.list.filter}
-                  value={filter}
-                  onChange={(event) => setFilter(event.target.value as Filter)}
-                >
-                  {FILTERS.map((item) => (
-                    <option key={item} value={item}>
-                      {copy.list.filters[item]}
-                    </option>
-                  ))}
-                </SelectField>
-                <SelectField
                   id="month-order"
                   label={copy.order.label}
                   value={order}
@@ -528,17 +511,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
                 </SelectField>
               </div>
             )}
-            {filter !== 'all' && (
-              <p className="muted">
-                {shown.length === 0
-                  ? copy.list.emptyFilter
-                  : copy.list.summary(
-                      shown.length,
-                      formatCents(sumCents(shown.map((item) => item.amountCents))),
-                    )}
-              </p>
-            )}
-            <ul className="list">{shown.map(renderLine)}</ul>
+            <ul className="list">{lines.map(renderLine)}</ul>
           </>
         )}
       </GroupBlock>
