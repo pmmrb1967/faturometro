@@ -141,6 +141,11 @@
   line-height: 1.4;
 }
 
+.month-check-hint {
+  display: block;
+  font-size: 0.85rem;
+}
+
 .month-paid-before input {
   flex: none;
   width: 20px;

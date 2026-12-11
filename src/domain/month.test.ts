@@ -270,6 +270,41 @@ describe('expense added with its past months paid', () => {
   });
 });
 
+describe('expense paid by direct debit', () => {
+  const rent = expense({ id: 'rent', dueDay: 8, startMonth: '2026-08', directDebit: true });
+  const summary = (month: string, payments: Payment[] = []) =>
+    monthSummary(month, [], [rent], payments, { today: '2026-10-08' });
+
+  it('counts as paid from its due day on', () => {
+    expect(summary('2026-10').items[0]).toMatchObject({
+      paidOn: '2026-10-08',
+      autoPaid: true,
+      debitDate: '2026-10-08',
+    });
+    expect(summary('2026-09').paidCents).toBe(65000);
+  });
+
+  it('a month not due yet stays to pay', () => {
+    expect(summary('2026-11').items[0]?.paidOn).toBeUndefined();
+    expect(summary('2026-11').toPayCents).toBe(65000);
+  });
+
+  it('unticked, the debit failed: it stays unpaid', () => {
+    const [item] = summary('2026-10').items;
+    expect(item && uncheckAction(item)).toBe('unpaid');
+    const id = paymentId({ expenseId: 'rent', month: '2026-10' });
+    const failed: Payment = { ...META, id, expenseId: 'rent', month: '2026-10', unpaid: true };
+    expect(summary('2026-10', [failed]).items[0]?.paidOn).toBeUndefined();
+  });
+
+  it('without it, the due day passes and it stays to pay', () => {
+    const plain = expense({ id: 'rent', dueDay: 8, startMonth: '2026-08' });
+    const month = monthSummary('2026-10', [], [plain], [], { today: '2026-10-30' });
+    expect(month.items[0]?.paidOn).toBeUndefined();
+    expect(month.items[0]?.debitDate).toBeUndefined();
+  });
+});
+
 describe('direct debit', () => {
   const debited = {
     ...invoice('d', '2026-10-01', 5051, '2026-10-20'),

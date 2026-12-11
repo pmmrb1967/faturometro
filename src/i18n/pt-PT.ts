@@ -813,6 +813,10 @@ export const t = {
       fourMonthly: 'Quadrimestral',
       oneOff: 'Pontual',
       alreadyPaidMonths: 'Já paguei os meses anteriores',
+      directDebit: 'Pago por débito direto ou transferência automática',
+      directDebitHint:
+        'Fica marcada como paga no dia de pagamento. Se o débito falhar, desmarca-a nesse mês.',
+      directDebitTag: 'débito direto',
       dueDay: 'Dia de pagamento',
       dueDayHint: 'Nos meses mais curtos, conta o último dia.',
       startMonth: 'Primeiro mês',

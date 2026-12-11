@@ -288,13 +288,18 @@ export function monthSummary(
     const id = paymentId({ expenseId: expense.id, month });
     // Like a direct debit on the due date: the user's own mark comes first.
     const alreadyPaid = expense.paidUntil !== undefined && date < expense.paidUntil;
-    const paid = invoicePaid(byId.get(id), alreadyPaid ? date : undefined, date);
+    // Months paid before it was added count as paid whatever the day; a direct
+    // debit, from its due day on.
+    const paid = alreadyPaid
+      ? invoicePaid(byId.get(id), date, date)
+      : invoicePaid(byId.get(id), expense.directDebit ? date : undefined, options.today ?? '');
     items.push({
       paymentId: id,
       kind: 'expense',
       expenseId: expense.id,
       date,
       hasDueDate: true,
+      ...(expense.directDebit ? { debitDate: date } : {}),
       amountCents: expenseAmount(expense, month),
       ...(paid ? { paidOn: paid.paidOn, ...(paid.auto ? { autoPaid: true } : {}) } : {}),
     });

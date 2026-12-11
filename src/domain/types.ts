@@ -278,6 +278,11 @@ export interface RecurringExpense extends SyncMeta {
    * counts as paid on its due date, unless the user unticks that month.
    */
   paidUntil?: IsoDate;
+  /**
+   * Paid by direct debit or a standing transfer: from its due day on, each month
+   * counts as paid, unless the user unticks it (the debit failed).
+   */
+  directDebit?: boolean;
   /** Category on "Resumo" ("other" when missing or deleted). */
   category?: CategoryId;
   createdAt: IsoDateTime;

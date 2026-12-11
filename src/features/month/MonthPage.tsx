@@ -346,17 +346,36 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
     setEditing(null);
   }
 
-  /** A recurring expense in its block: when it is due, its terms and its actions. */
-  const renderExpense = (expense: RecurringExpense, when: string, canStop: boolean) =>
+  /**
+   * A recurring expense in its block: when it is due, its terms and its actions;
+   * with its line of the month (due this month), ticked as paid like the others.
+   */
+  const renderExpense = (
+    expense: RecurringExpense,
+    when: string,
+    canStop: boolean,
+    item?: MonthItem,
+  ) =>
     editing?.id === expense.id && editing.place === 'section' ? (
       <li key={expense.id}>
         <ExpenseForm initial={expense} month={month} onDone={saveExpense} />
       </li>
     ) : (
-      <li key={expense.id} className="list-item month-expense">
+      <li
+        key={expense.id}
+        className={
+          item
+            ? `list-item month-item kind-expense${item.paidOn ? ' is-paid' : ''}`
+            : 'list-item month-expense'
+        }
+      >
+        {item && (
+          <PaidCheck item={item} name={expense.name} onPaid={(paid) => void setPaid(item, paid)} />
+        )}
         <strong>{expense.name}</strong>
+        {item && <span className="amount">{formatCents(item.amountCents)}</span>}
         <span className="meta">
-          {when}
+          {item ? whenPaid(item) : when}
           {' · '}
           {copy.expenses.summary(
             formatCents(expenseAmount(expense, month)),
@@ -367,6 +386,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
           {expense.endMonth
             ? copy.expenses.between(formatMonth(expense.startMonth), formatMonth(expense.endMonth))
             : copy.expenses.since(formatMonth(expense.startMonth))}
+          {expense.directDebit && ` · ${copy.expenses.directDebitTag}`}
         </span>
         <ExpenseActions
           expense={expense}
@@ -430,23 +450,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
         <PaidCheck item={item} name={name} onPaid={(paid) => void setPaid(item, paid)} />
         <strong>{name}</strong>
         <span className="amount">{formatCents(item.amountCents)}</span>
-        <span className="meta">
-          {item.debitDate
-            ? copy.debit(formatIsoDate(item.debitDate))
-            : item.hasDueDate
-              ? copy.due(formatIsoDate(item.date))
-              : item.autoPaid
-                ? copy.issuedOn(formatIsoDate(item.date))
-                : copy.issued(formatIsoDate(item.date))}
-          {item.paidOn &&
-            ` · ${
-              item.autoPaid && item.debitDate
-                ? copy.autoPaid
-                : item.autoPaid
-                  ? copy.receiptPaid(formatIsoDate(item.paidOn))
-                  : copy.paidOn(formatIsoDate(item.paidOn))
-            }`}
-        </span>
+        <span className="meta">{whenPaid(item)}</span>
         <KindTag kind={lineKind(item)} />
         {item.parts && (
           <div className="month-parts">
@@ -603,6 +607,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
                     expense,
                     copy.due(formatIsoDate(expenseDueDate(expense, month) ?? '')),
                     true,
+                    summary.items.find((item) => item.expenseId === expense.id),
                   ),
                 )}
               </ul>
@@ -683,6 +688,25 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
       </GroupBlock>
     </>
   );
+}
+
+/** When a line of the month is due (or debited) and, if paid, when and how. */
+function whenPaid(item: MonthItem): string {
+  const when = item.debitDate
+    ? copy.debit(formatIsoDate(item.debitDate))
+    : item.hasDueDate
+      ? copy.due(formatIsoDate(item.date))
+      : item.autoPaid
+        ? copy.issuedOn(formatIsoDate(item.date))
+        : copy.issued(formatIsoDate(item.date));
+  if (!item.paidOn) return when;
+  const paid =
+    item.autoPaid && item.debitDate
+      ? copy.autoPaid
+      : item.autoPaid
+        ? copy.receiptPaid(formatIsoDate(item.paidOn))
+        : copy.paidOn(formatIsoDate(item.paidOn));
+  return `${when} · ${paid}`;
 }
 
 function PaidCheck({
@@ -896,6 +920,7 @@ function ExpenseForm({
   const [endMonth, setEndMonth] = useState(initial?.endMonth ?? '');
   const [category, setCategory] = useState<CategoryId>(initial?.category ?? 'other');
   const [paidBefore, setPaidBefore] = useState(!initial);
+  const [directDebit, setDirectDebit] = useState(initial?.directDebit ?? false);
   const [errors, setErrors] = useState<Partial<Record<keyof typeof copy.expenses.errors, string>>>(
     {},
   );
@@ -939,6 +964,7 @@ function ExpenseForm({
       startMonth,
       ...(endMonth ? { endMonth } : {}),
       category,
+      ...(directDebit ? { directDebit: true } : {}),
       ...(initial?.paidUntil ? { paidUntil: initial.paidUntil } : {}),
       ...(startsInThePast && paidBefore ? { paidUntil: date } : {}),
       createdAt: initial?.createdAt ?? new Date().toISOString(),
@@ -1025,6 +1051,17 @@ function ExpenseForm({
         value={category}
         onChange={(next) => setCategory(next ?? 'other')}
       />
+      <label className="month-paid-before">
+        <input
+          type="checkbox"
+          checked={directDebit}
+          onChange={(event) => setDirectDebit(event.target.checked)}
+        />
+        <span>
+          {copy.expenses.directDebit}
+          <span className="muted month-check-hint">{copy.expenses.directDebitHint}</span>
+        </span>
+      </label>
       {startsInThePast && (
         <label className="month-paid-before">
           <input
