@@ -63,6 +63,16 @@ export function IncomeSection({
 
   return (
     <section className="spending-income" aria-label={copy.title}>
+      {editing === 'new' ? (
+        <IncomeForm month={month} onDone={save} />
+      ) : (
+        <p>
+          <button type="button" className="action-primary" onClick={() => setEditing('new')}>
+            {copy.add}
+          </button>
+        </p>
+      )}
+      <IncomeHelp />
       {active.length === 0 && (
         <p className="muted">{incomes.length === 0 ? copy.empty : copy.emptyMonth}</p>
       )}
@@ -115,16 +125,6 @@ export function IncomeSection({
           </ul>
         </Listed>
       )}
-      {editing === 'new' ? (
-        <IncomeForm month={month} onDone={save} />
-      ) : (
-        <p>
-          <button type="button" className="action-primary" onClick={() => setEditing('new')}>
-            {copy.add}
-          </button>
-        </p>
-      )}
-      <IncomeHelp />
     </section>
   );
 }

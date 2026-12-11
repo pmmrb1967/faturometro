@@ -38,7 +38,6 @@ import { refreshAlerts, today } from '../alerts/refresh';
 import { useSession } from '../auth/session-context';
 import { CategorySelect } from '../categories/CategorySelect';
 import { categoryName, useCustomCategories } from '../categories/use-categories';
-import { AddInvoice } from '../ingest/AddInvoice';
 import { IncomeSection } from '../spending/IncomeSection';
 import { SummaryView } from '../spending/SummaryView';
 import { TransactionForm } from '../spending/TransactionForm';
@@ -50,6 +49,7 @@ import { EVERY, frequencyOf, MONTH } from './frequency';
 import { moveOneOffExpenses } from './one-off-migration';
 import { saveOneOff } from './one-off-save';
 import { OneOffSection } from './OneOffSection';
+import { SectionHelp } from './SectionHelp';
 import './month.css';
 import { KindTag } from './KindTag';
 import { lineKind } from './line-kind';
@@ -377,16 +377,18 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
         <span className="meta">
           {item ? whenPaid(item) : when}
           {' · '}
-          {copy.expenses.summary(
-            formatCents(expenseAmount(expense, month)),
-            frequencyOf(expense),
-            expense.dueDay,
-          )}
+          {item
+            ? copy.expenses.terms(frequencyOf(expense), expense.dueDay)
+            : copy.expenses.summary(
+                formatCents(expenseAmount(expense, month)),
+                frequencyOf(expense),
+                expense.dueDay,
+              )}
           {' · '}
           {expense.endMonth
             ? copy.expenses.between(formatMonth(expense.startMonth), formatMonth(expense.endMonth))
             : copy.expenses.since(formatMonth(expense.startMonth))}
-          {expense.directDebit && ` · ${copy.expenses.directDebitTag}`}
+          {!item && expense.directDebit && ` · ${copy.expenses.directDebitTag}`}
         </span>
         <ExpenseActions
           expense={expense}
@@ -567,13 +569,19 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
         open={groups.isOpen('invoice')}
         onToggle={(open) => groups.setOpen('invoice', open)}
       >
-        <p className="muted">{copy.invoices.intro}</p>
+        <p>
+          <Link to="/app/faturas" className="action-primary">
+            {copy.invoices.add}
+          </Link>
+        </p>
+        <SectionHelp>
+          <p className="muted">{copy.invoices.intro}</p>
+        </SectionHelp>
         {invoiceLines.length === 0 ? (
           <p className="muted">{copy.invoices.emptyMonth}</p>
         ) : (
           <ul className="list">{invoiceLines.map(renderLine)}</ul>
         )}
-        <AddInvoice />
         <p>
           <Link to="/app/faturas">{copy.invoices.all}</Link>
         </p>
@@ -592,7 +600,22 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
         open={groups.isOpen('expenses')}
         onToggle={(open) => groups.setOpen('expenses', open)}
       >
-        <p className="muted">{copy.expenses.intro}</p>
+        {editing?.id === 'new' ? (
+          <ExpenseForm month={month} onDone={saveExpense} />
+        ) : (
+          <p>
+            <button
+              type="button"
+              className="action-primary"
+              onClick={() => setEditing({ id: 'new', place: 'section' })}
+            >
+              {copy.expenses.add}
+            </button>
+          </p>
+        )}
+        <SectionHelp>
+          <p className="muted">{copy.expenses.intro}</p>
+        </SectionHelp>
         {recurring.length === 0 ? (
           <p className="muted">{copy.expenses.empty}</p>
         ) : (
@@ -645,19 +668,6 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
             )}
           </>
         )}
-        {editing?.id === 'new' ? (
-          <ExpenseForm month={month} onDone={saveExpense} />
-        ) : (
-          <p>
-            <button
-              type="button"
-              className="action-primary"
-              onClick={() => setEditing({ id: 'new', place: 'section' })}
-            >
-              {copy.expenses.add}
-            </button>
-          </p>
-        )}
       </GroupBlock>
 
       <GroupBlock
@@ -669,22 +679,23 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
         open={groups.isOpen('oneOff')}
         onToggle={(open) => groups.setOpen('oneOff', open)}
       >
-        {oneOffLines.length > 0 && (
-          <ul className="list">
-            {oneOffLines.map(({ item, transaction }) => (
-              <TransactionLine
-                key={item.paymentId}
-                item={item}
-                name={nameOf(item)}
-                transaction={transaction}
-                warranty={data.warrantyByTransaction.get(transaction.id)}
-                onPaid={(paid) => void setPaid(item, paid)}
-                onMonth={onMonth}
-              />
-            ))}
-          </ul>
-        )}
-        <OneOffSection month={month} onMonth={onMonth} />
+        <OneOffSection month={month} onMonth={onMonth}>
+          {oneOffLines.length > 0 && (
+            <ul className="list">
+              {oneOffLines.map(({ item, transaction }) => (
+                <TransactionLine
+                  key={item.paymentId}
+                  item={item}
+                  name={nameOf(item)}
+                  transaction={transaction}
+                  warranty={data.warrantyByTransaction.get(transaction.id)}
+                  onPaid={(paid) => void setPaid(item, paid)}
+                  onMonth={onMonth}
+                />
+              ))}
+            </ul>
+          )}
+        </OneOffSection>
       </GroupBlock>
     </>
   );

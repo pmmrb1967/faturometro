@@ -1,4 +1,4 @@
-import { useRef, useState, type ChangeEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { documentText, invoiceSource } from '../../ai/document';
 import type { InvoiceSource } from '../../ai/provider';
 import { monthOf } from '../../domain/month';
@@ -14,6 +14,7 @@ import { readReceipt, type TransactionDraft } from '../spending/receipt';
 import { SpendingHelp } from '../spending/SpendingHelp';
 import { TransactionForm, type PurchaseSuggestion } from '../spending/TransactionForm';
 import { saveOneOff } from './one-off-save';
+import { SectionHelp } from './SectionHelp';
 
 const copy = t.spending;
 
@@ -34,15 +35,17 @@ type Notice = { text: string; month: string; problem?: boolean };
 
 /**
  * Adding a one-off expense: typed, or read from the QR code of a receipt
- * (with the purchases of every day turned on). Changing one is done in its
- * line of the month.
+ * (with the purchases of every day turned on), above the month's list
+ * (`children`). Changing one is done in its line of the month.
  */
 export function OneOffSection({
   month,
   onMonth,
+  children,
 }: {
   month: string;
   onMonth: (month: string) => void;
+  children?: ReactNode;
 }) {
   const { session } = useSession();
   const [editing, setEditing] = useState<TransactionDraft | null>(null);
@@ -180,7 +183,6 @@ export function OneOffSection({
 
   return (
     <>
-      <p className="muted">{t.month.oneOff.intro}</p>
       <div className="month-actions">
         <button type="button" className="action-primary" onClick={startNew}>
           {copy.add}
@@ -225,8 +227,6 @@ export function OneOffSection({
           onClose={() => setScanning(false)}
         />
       )}
-      <p className="muted spending-hint">{copy.scanHint}</p>
-      <SpendingHelp />
 
       {reading && <p role="status">{copy.receipt.reading}</p>}
       {notice?.month === month && (
@@ -280,6 +280,12 @@ export function OneOffSection({
           }}
         />
       )}
+      <SectionHelp>
+        <p className="muted">{t.month.oneOff.intro}</p>
+        <p className="muted">{copy.scanHint}</p>
+      </SectionHelp>
+      <SpendingHelp />
+      {children}
     </>
   );
 }

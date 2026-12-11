@@ -733,7 +733,8 @@ export const t = {
         `${count === 1 ? '1 despesa' : `${count} despesas`} · ${total}`,
       emptyMonth: 'Nenhuma neste mês.',
       intro:
-        'Luz, gás, água, telecomunicações, seguros e outras despesas que chegam com fatura. As previstas (≈) são substituídas pela fatura quando a carregares. As compras e as despesas de uma só vez, mesmo com fatura, ficam em Gastos e despesas pontuais.',
+        'Luz, gás, água, telecomunicações, seguros e outras despesas que chegam com fatura. Acrescentas as faturas e os contratos na página Faturas. As previstas (≈) são substituídas pela fatura quando a carregares. As compras e as despesas de uma só vez, mesmo com fatura, ficam em Gastos e despesas pontuais.',
+      add: 'Acrescentar fatura',
       all: 'Ver todas as faturas',
     },
     oneOff: {
@@ -754,6 +755,7 @@ export const t = {
       spentOn: (date: string) => `A ${date}`,
       confirmRemove: (name: string) => `Apagar "${name}"? Se tem garantia, a garantia fica.`,
     },
+    help: 'Como funciona?',
     previous: 'Mês anterior',
     next: 'Mês seguinte',
     total: 'Total',
@@ -833,6 +835,7 @@ export const t = {
       stopLabel: (name: string, month: string) => `${name}: deixar de pagar a partir de ${month}`,
       remove: 'Apagar',
       summary: (amount: string, every: string, day: number) => `${amount} · ${every} · dia ${day}`,
+      terms: (every: string, day: number) => `${every} · dia ${day}`,
       since: (month: string) => `desde ${month}`,
       between: (start: string, end: string) => `de ${start} a ${end}`,
       confirmRemove: (name: string) =>
