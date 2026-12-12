@@ -562,6 +562,10 @@ Escolhidas depois de comparar a app com os simuladores de energia (ERSE, DECO, S
 - [x] Gráfico "Ao longo do ano" no separador "Gastos", com seletor Mês | Ano, ano anterior e receitas de cada mês (`yearProgress` em `src/domain/spending.ts`)
 - [x] Ordenar as listas de "Este mês": Pagamentos por data, valor, tipo ou por pagar primeiro; Movimentos por data, valor, tipo ou categoria, lembrado no dispositivo
 
+**Bens da casa e partilha familiar (aprovado a 2026-12-12)** — desenho em `docs/superpowers/specs/2026-12-12-household-items-and-family-sharing-design.md`
+- [ ] Bens da casa: as garantias passam a bens com garantia opcional, fotografias (reduzidas e sem GPS, com a data da fotografia), bens retirados e inventário do recheio para imprimir/PDF e CSV
+- [ ] Partilha familiar só de consulta: canal próprio no servidor, cifrado com uma chave da partilha, independente da sincronização do dono; convite com aprovação e código de verificação; perfil só de leitura no dispositivo do familiar; retirar o acesso com troca de chave
+
 ## 14. Estrutura de pastas
 
 ```
