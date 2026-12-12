@@ -164,7 +164,7 @@ function TotalAmount({ cents, missing, count }: { cents: number; missing: number
   return (
     <dd>
       {formatCents(cents)}
-      {missing > 0 && <span className="meta"> ({copy.missing(missing)})</span>}
+      {missing > 0 && <span className="meta">({copy.missing(missing)})</span>}
     </dd>
   );
 }

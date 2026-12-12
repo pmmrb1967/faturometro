@@ -29,8 +29,10 @@
 
 .inventory-totals {
   display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 2px 16px;
+  /* The label wraps; the amount keeps its width (a narrow column broke it letter by letter). */
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 16px;
+  max-width: 36rem;
   margin: 12px 0;
 }
 
@@ -40,6 +42,13 @@
 
 .inventory-totals dd {
   margin: 0;
+  text-align: right;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.inventory-totals dd .meta {
+  display: block;
 }
 
 .inventory-group h3 {
