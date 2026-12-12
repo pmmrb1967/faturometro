@@ -216,7 +216,7 @@ Rotas novas:
 
 - **Chave da partilha**: AES-GCM de 256 bits, aleatória, criada pelo dono. Fica guardada nas definições sincronizadas do dono (já cifradas com a chave mestra), para **qualquer dispositivo do dono** poder enviar alterações.
 - **Familiar**: ao aceitar o convite, o dispositivo dele cria um par ECDH P-256. A chave privada fica no perfil local, cifrada com a palavra-passe dele. A pública vai para o servidor.
-- **Aprovação com código de verificação**: o pedido aparece ao dono na próxima vez que abrir a app ("Pedido de acesso: confirma que o código no telemóvel do teu familiar é **4821-0937**"). O código é uma impressão digital curta da chave pública e aparece nos dois ecrãs. Só depois de o dono confirmar é que o dispositivo dele embrulha a chave da partilha para aquele membro (ECDH + HKDF → AES-KW). Assim, um link que vá parar às mãos erradas não dá acesso sem o dono ver e aprovar.
+- **Aprovação com código de verificação**: o pedido aparece ao dono na próxima vez que abrir a app ("Pedido de acesso: confirma que o código no telemóvel do teu familiar é **4821-0937-5520**"). O código é uma impressão digital curta da chave pública (12 algarismos: com 8, quem controlasse o servidor fabricava em segundos uma chave com o mesmo código; com 12 custa cerca de 2^40 tentativas) e aparece nos dois ecrãs. Só depois de o dono confirmar é que o dispositivo dele embrulha a chave da partilha para aquele membro (ECDH com uma chave nova do dispositivo do dono + HKDF-SHA-256 ligado à partilha e à versão da chave → AES-KW). Cada registo partilhado vai selado com a chave da partilha e ligado à sua tabela, id e versão da chave (dados adicionais do AES-GCM), para o servidor não o poder mudar de sítio nem fazer passar um antigo por novo. Assim, um link que vá parar às mãos erradas não dá acesso sem o dono ver e aprovar.
 - O link de convite (`/app/partilha#c=<código>`) leva só o código, e na parte depois do `#`, que não chega ao servidor da app estática. **Não leva a chave.**
 - **Retirar o acesso**: o servidor invalida o token. O dispositivo do dono cria uma chave nova (`key_version + 1`), embrulha-a para os membros que ficam e volta a cifrar e enviar todos os registos partilhados. Os registos da versão anterior são apagados. Quem saiu fica sem acesso a tudo o que mudar a partir daí. O que já tinha descarregado fica no dispositivo dele, e a app diz isto com clareza.
 
@@ -258,7 +258,7 @@ Interruptores no ecrã da partilha. Por omissão está tudo ligado, exceto os or
   ```
 
   Os dados recebidos são guardados como os de qualquer perfil, cifrados com a chave mestra local.
-- Enquanto está `pending`: "À espera que <nome> aprove. Mostra-lhe este código: 4821-0937".
+- Enquanto está `pending`: "À espera que <nome> aprove. Mostra-lhe este código: 4821-0937-5520".
 - **Receção**: abrir, de 5 em 5 minutos e ao voltar a ligação, sempre de `/v1/shares/pull`. Faixa fixa no topo: "Só consulta · dados de <nome> · atualizados há 12 min".
 - **Só leitura em duas camadas**: (1) os repositórios (`src/db/repositories.ts`) recusam escritas num perfil partilhado, exceto nas tabelas só locais (alertas calculados, preferências do ecrã); (2) a interface lê um contexto `useReadOnly()` e esconde adicionar, editar, apagar, importar, IA, sincronização, nuvens e cópias automáticas. Os gráficos, o comparador, as cartas, o calendário `.ics` e "Abrir original" ficam disponíveis.
 - **Acesso retirado** (403): "<nome> deixou de partilhar estes dados contigo", com "Apagar este perfil". Proposta: apagar sozinho ao fim de 30 dias (ver as questões em aberto).

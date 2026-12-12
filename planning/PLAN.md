@@ -567,6 +567,7 @@ Escolhidas depois de comparar a app com os simuladores de energia (ERSE, DECO, S
 - [x] Libertar o espaço do que se apaga (2026-12-12): hoje apagar uma fotografia de um bem (ou uma fatura) só tira a ligação; o ficheiro cifrado fica em `documents` e, se sincronizado, continua no servidor (conta para a quota) ou na nuvem. Apagar também o ficheiro quando nenhum registo o usa: tombstone em `documents`, apagar no servidor (`/v1/files`) e na pasta da nuvem (`originais/`), e nos outros dispositivos
 - [ ] Partilha familiar só de consulta: canal próprio no servidor, cifrado com uma chave da partilha, independente da sincronização do dono; convite com aprovação e código de verificação; perfil só de leitura no dispositivo do familiar; retirar o acesso com troca de chave
   - [x] Passo 1, servidor (2026-12-12): migração `0007_shares.sql`, rotas `/v1/shares/*` em `server/src/shares.ts`, o token do familiar só lê, convite de uso único (7 dias), aprovação pelo dono, rotação de chave, ficheiros partilhados na quota do dono, limpeza na manutenção e ao apagar a conta
+  - [x] Passo 2, chaves e protocolo (2026-12-12): `src/share/crypto.ts` (chave da partilha, pares ECDH dos familiares, código de verificação de 12 algarismos, embrulho ECDH + HKDF + AES-KW ligado à partilha e à versão, registos e ficheiros selados com dados adicionais) e `src/share/api.ts`, testados de ponta a ponta contra o servidor
 
 ## 14. Estrutura de pastas
 
