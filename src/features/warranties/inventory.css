@@ -1,0 +1,134 @@
+/* "Inventário do recheio": the options on screen, then the sheet that is printed. */
+.inventory-options {
+  display: grid;
+  gap: 4px;
+  max-width: 32rem;
+}
+
+.inventory-rooms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.inventory-sheet {
+  margin-top: 24px;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+
+.inventory-sheet h2 {
+  margin: 0;
+}
+
+.inventory-totals {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 16px;
+  margin: 12px 0;
+}
+
+.inventory-totals dt {
+  font-weight: 700;
+}
+
+.inventory-totals dd {
+  margin: 0;
+}
+
+.inventory-group h3 {
+  margin: 24px 0 8px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--border-strong);
+}
+
+.inventory-items {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.inventory-item {
+  display: grid;
+  grid-template-columns: 160px 1fr;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+  break-inside: avoid;
+}
+
+.inventory-photo {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+
+.inventory-photo img {
+  width: 160px;
+  height: 120px;
+  object-fit: cover;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.inventory-photo .is-empty,
+.inventory-photo.is-empty {
+  display: grid;
+  place-items: center;
+  width: 160px;
+  height: 120px;
+  padding: 4px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+  background: var(--tint);
+  border: 1px dashed var(--border-strong);
+  border-radius: 6px;
+}
+
+.inventory-details {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0 12px;
+  margin: 4px 0 0;
+  font-size: 0.92rem;
+}
+
+.inventory-details dt {
+  color: var(--muted);
+}
+
+.inventory-details dd {
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .inventory-item {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media print {
+  .inventory-sheet {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .inventory-group h3 {
+    break-after: avoid;
+  }
+
+  /* Paper is wide enough for the photo beside the details. */
+  .inventory-item {
+    grid-template-columns: 160px 1fr;
+  }
+}

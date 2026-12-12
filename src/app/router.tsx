@@ -35,6 +35,9 @@ const ContractsPage = lazyPage(() =>
 const InvoicesPage = lazyPage(() =>
   import('../features/ingest/InvoicesPage').then((m) => m.InvoicesPage),
 );
+const InventoryPage = lazyPage(() =>
+  import('../features/warranties/InventoryPage').then((m) => m.InventoryPage),
+);
 const MonthPage = lazyPage(() => import('../features/month/MonthPage').then((m) => m.MonthPage));
 const SocialTariffPage = lazyPage(() =>
   import('../features/social-tariff/SocialTariffPage').then((m) => m.SocialTariffPage),
@@ -77,6 +80,7 @@ export const router = createBrowserRouter([
       ),
       // "Gastos" was a section of its own at first: old links open its tab.
       { path: '/app/gastos', element: <Navigate to="/app/mes?separador=resumo" replace /> },
+      { path: '/app/contratos/inventario', element: <InventoryPage /> },
       { path: '/app/contratos/:id', element: <ContractPage /> },
       { path: '/app/tarifa-social', element: <SocialTariffPage /> },
     ],

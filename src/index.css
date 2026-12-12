@@ -32,7 +32,8 @@
   -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-color-scheme: dark) {
+/* Dark only on screen: printed pages (the inventory, saved as PDF) stay light. */
+@media screen and (prefers-color-scheme: dark) {
   :root {
     --bg: #121714;
     --surface: #1a211d;
@@ -447,4 +448,32 @@ body {
 /* Plain links in the pages (not buttons, nav or footer, which have their own colours). */
 .content a:not([class]) {
   color: var(--accent);
+}
+
+/* Printing a page of the app (the home contents inventory): only the page itself,
+   light, without the top bar, the menu, the banners and the footer. */
+@media print {
+  :root {
+    color-scheme: light;
+    background: var(--surface);
+  }
+
+  .topbar,
+  .nav,
+  .legal-footer,
+  .update-banner,
+  .no-print {
+    display: none !important;
+  }
+
+  .shell,
+  .shell.is-nav-collapsed {
+    display: block;
+    min-height: 0;
+  }
+
+  .content {
+    max-width: none;
+    padding: 0;
+  }
 }

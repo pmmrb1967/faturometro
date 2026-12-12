@@ -1,4 +1,5 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
+import { Link } from 'react-router';
 import { Field, SelectField } from '../../components/Field';
 import type { DocumentSyncState } from '../../db/schema';
 import {
@@ -102,7 +103,7 @@ export function WarrantiesView() {
       {editing === 'new' ? (
         <ItemForm rooms={rooms} onDone={done} />
       ) : (
-        <p>
+        <div className="month-actions">
           <button
             type="button"
             className="action-primary"
@@ -113,7 +114,12 @@ export function WarrantiesView() {
           >
             {copy.add}
           </button>
-        </p>
+          {items.length > 0 && (
+            <Link className="action-secondary" to="/app/contratos/inventario">
+              {t.inventory.open}
+            </Link>
+          )}
+        </div>
       )}
       {items.length === 0 ? (
         <p className="muted">{copy.empty}</p>
