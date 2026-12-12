@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { setSignedIn } from '../../app/pwa';
+import { purgeEndedSharedProfiles } from '../../share/member';
 import { isGuest, type Profile } from '../../db/profiles';
 import { createRepositories } from '../../db/repositories';
 import { ProfileDb } from '../../db/schema';
@@ -66,7 +67,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    void restoreSession()
+    // Shared profiles whose access ended 30 days ago go first (someone else's data).
+    void purgeEndedSharedProfiles()
+      .catch(() => 0)
+      .then(() => restoreSession())
       .then((account) => {
         if (active && account) open(account);
       })
@@ -95,8 +99,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [hasSession]);
   // Data moves after an update of the app (sector "Transportes" for Via Verde,
   // one-off expenses with the purchases).
-  const repos = session?.repos;
+  const repos = session?.profile.shared ? undefined : session?.repos;
   useEffect(() => {
+    // Not in a shared profile: its data is moved by the owner's app, and arrives so.
     if (!repos) return;
     void moveViaVerdeToTransport(repos)
       .then((moved) => (moved > 0 ? refreshAlerts(repos) : undefined))

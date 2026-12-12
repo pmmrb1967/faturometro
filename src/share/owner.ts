@@ -239,8 +239,9 @@ export async function pushShare(input: ShareContext): Promise<SharePushResult> {
         const before = sent.get(row.id);
         const ref = { table, id: row.id, keyVersion: share.keyVersion };
         if (row.deletedAt) {
-          // Never shared, or already sent as deleted: nothing to tell.
-          if (!before || before.deleted) continue;
+          // Never shared, or already sent as deleted with this key: nothing to tell.
+          // After a new key, deletions go again: a record kept with an old key is unreadable.
+          if (!before || (before.deleted && before.keyVersion === share.keyVersion)) continue;
           outgoing.push({
             record: {
               id: row.id,
@@ -457,13 +458,71 @@ export async function approveMember(
   }
 }
 
-/** Refuses a request, or takes the access away: the member's token stops working. */
+/**
+ * Refuses a request, or takes the access away: the member's token stops working. A member
+ * who had the key also makes the share change key, so what changes from now on is out of
+ * their reach even with a copy of the old one.
+ */
 export async function revokeMember(input: ShareContext & { memberId: string }): Promise<void> {
   const ctx = await context(input);
   if (!ctx) return;
   try {
+    const listed = await ctx.api.members(ctx.token);
+    const target = listed.members.find((member) => member.id === input.memberId);
     await ctx.api.revoke(ctx.token, input.memberId);
+    if (target?.wrappedVersion !== undefined) await rotateShareKey(input);
   } catch (error) {
+    fromShareHttp(error);
+  }
+}
+
+/**
+ * A new share key (version + 1). Kept in the settings first, so a rotation cut short (no
+ * connection, the app closed) is finished by `settleShareKey` on the next send; then the
+ * server, the members who stay, and everything shared again with the new key.
+ */
+export async function rotateShareKey(input: ShareContext): Promise<void> {
+  const share = (await getSettings(input.repos)).familyShare;
+  if (!share) return;
+  await updateSettings(input.repos, {
+    familyShare: {
+      ...share,
+      keyVersion: share.keyVersion + 1,
+      key: await exportShareKey(await generateShareKey()),
+    },
+  });
+  await settleShareKey(input);
+  await pushShare(input);
+}
+
+/**
+ * Brings the server and the approved members up to this device's share key: the version
+ * on the server, and the key wrapped for each member who does not have it yet. Nothing to
+ * do most of the time; it finishes a rotation left halfway.
+ */
+export async function settleShareKey(input: ShareContext): Promise<void> {
+  const ctx = await context(input);
+  if (!ctx) return;
+  const { share, token, api } = ctx;
+  try {
+    let listed = await api.members(token);
+    // Another device of the owner rotated already: its settings are on the way here.
+    if (listed.keyVersion > share.keyVersion) throw new ShareError('key_changed');
+    if (listed.keyVersion < share.keyVersion) {
+      await api.rotate(token, share.keyVersion);
+      listed = await api.members(token);
+    }
+    const key = await importShareKey(share.key);
+    for (const member of listed.members) {
+      if (member.status !== 'active' || member.wrappedVersion === share.keyVersion) continue;
+      const wrapped = await wrapShareKey(key, member.publicKey, {
+        shareId: share.shareId,
+        keyVersion: share.keyVersion,
+      });
+      await api.approve(token, member.id, share.keyVersion, wrapped);
+    }
+  } catch (error) {
+    if (error instanceof ShareError) throw error;
     fromShareHttp(error);
   }
 }

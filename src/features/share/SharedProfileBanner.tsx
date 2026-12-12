@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { t } from '../../i18n/pt-PT';
-import { memberCode } from '../../share/member';
+import { useNavigate } from 'react-router';
+import { formatIsoDate } from '../../lib/dates';
+import { deleteSharedProfile, memberCode, sharedProfileEnd } from '../../share/member';
 import { useSession } from '../auth/session-context';
 import { runReceive, useReceiving } from './member-store';
 import './share.css';
@@ -16,7 +18,9 @@ function updatedWhen(iso: string, now: number): string {
 
 /** Always on top of a shared profile: read only, whose data, how fresh; or waiting, or ended. */
 export function SharedProfileBanner() {
-  const { session, updateProfile } = useSession();
+  const { session, updateProfile, lock } = useSession();
+  const navigate = useNavigate();
+  const [deleting, setDeleting] = useState(false);
   const receiving = useReceiving();
   const shared = session?.profile.shared;
   const [code, setCode] = useState<string | null>(null);
@@ -40,9 +44,20 @@ export function SharedProfileBanner() {
   }, []);
 
   if (!session || !shared) return null;
+
+  async function remove() {
+    if (!session || !window.confirm(copy.deleteConfirm)) return;
+    setDeleting(true);
+    session.db.close();
+    await deleteSharedProfile(session.profile.id).catch(() => undefined);
+    lock();
+    navigate('/', { replace: true });
+  }
+
+  const end = sharedProfileEnd(shared);
   const text =
     shared.status === 'revoked'
-      ? copy.revoked
+      ? copy.revoked(end ? formatIsoDate(end) : '')
       : shared.status === 'pending'
         ? copy.pending(code ?? '…')
         : receiving
@@ -59,6 +74,16 @@ export function SharedProfileBanner() {
       role="status"
     >
       <span>{text}</span>
+      {shared.status === 'revoked' && (
+        <button
+          type="button"
+          className="action-secondary danger action-compact"
+          disabled={deleting}
+          onClick={() => void remove()}
+        >
+          {deleting ? copy.deleting : copy.deleteProfile}
+        </button>
+      )}
       {shared.status === 'pending' && (
         <button
           type="button"

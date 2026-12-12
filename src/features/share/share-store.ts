@@ -1,7 +1,13 @@
 /** Sending to the family share in the background (owner's side), and its status for the screen. */
 import { useEffect, useSyncExternalStore } from 'react';
 import { isDemo, isGuest, profilesDb } from '../../db/profiles';
-import { listMembers, pushShare, ShareError, type ShareErrorCode } from '../../share/owner';
+import {
+  listMembers,
+  pushShare,
+  settleShareKey,
+  ShareError,
+  type ShareErrorCode,
+} from '../../share/owner';
 import { SyncError, type SyncErrorCode } from '../../sync/account';
 import type { Session } from '../auth/session-context';
 import { getSettings } from '../settings/settings';
@@ -46,6 +52,8 @@ export async function runSharePush(given: Session): Promise<void> {
     (await profilesDb.profiles.get(given.profile.id).catch(() => undefined)) ?? given.profile;
   try {
     const ctx = { ...given, profile };
+    // A new key left halfway (taking someone's access away) is finished first.
+    await settleShareKey(ctx);
     const result = await pushShare(ctx);
     const { members } = await listMembers(ctx);
     set({

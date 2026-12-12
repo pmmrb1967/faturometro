@@ -1604,7 +1604,7 @@ export const t = {
     neverSeen: 'Ainda não abriu',
     revoke: 'Retirar acesso',
     revokeConfirm: (name: string) =>
-      `Retirar o acesso a ${name}? Deixa de receber os teus dados a partir de agora; o que já tinha descarregado fica no dispositivo dele.`,
+      `Retirar o acesso a ${name}? Deixa de receber os teus dados a partir de agora: a partilha passa a ter uma chave nova, que só quem fica recebe, e a app volta a enviar tudo com ela. O que ${name} já tinha descarregado fica no dispositivo dessa pessoa.`,
     revokeYes: 'Sim, retirar',
     keep: 'Manter',
     stopTitle: 'Deixar de partilhar',
@@ -1656,8 +1656,11 @@ export const t = {
       `À espera que quem te convidou aprove. Mostra-lhe este código, que tem de ser igual ao do ecrã dele: ${code}`,
     active: (when: string) => `Só consulta · dados partilhados contigo · atualizados ${when}`,
     neverReceived: 'Só consulta · à espera dos primeiros dados',
-    revoked:
-      'Deixaste de ter acesso a estes dados. O que já tinhas recebido continua neste dispositivo.',
+    revoked: (end: string) =>
+      `Deixaste de ter acesso a estes dados. O que já tinhas recebido continua neste dispositivo até ${end}; nesse dia, este perfil apaga-se sozinho.`,
+    deleteProfile: 'Apagar este perfil',
+    deleteConfirm: 'Apagar este perfil e todos os dados que recebeste? Não se pode desfazer.',
+    deleting: 'A apagar…',
     receiving: 'A atualizar…',
     justNow: 'agora mesmo',
     minutesAgo: (minutes: number) => (minutes === 1 ? 'há 1 minuto' : `há ${minutes} minutos`),

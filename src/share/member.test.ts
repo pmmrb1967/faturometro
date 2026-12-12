@@ -7,11 +7,20 @@ import { createRepositories } from '../db/repositories';
 import { ReadOnlyError } from '../db/read-only';
 import { ProfileDb } from '../db/schema';
 import { createAccount, unlockAccount } from '../features/auth/accounts';
-import { getSettings } from '../features/settings/settings';
+import { getSettings, updateSettings } from '../features/settings/settings';
 import { SyncApi } from '../sync/api';
 import { ShareApi } from './api';
-import { importShareKey, sealRecord } from './crypto';
-import { joinShare, JoinError, memberCode, parseInvite, receiveShare } from './member';
+import { exportShareKey, generateShareKey, importShareKey, sealRecord } from './crypto';
+import {
+  joinShare,
+  JoinError,
+  memberCode,
+  parseInvite,
+  purgeEndedSharedProfiles,
+  receiveShare,
+  REVOKED_PROFILE_DAYS,
+  sharedProfileEnd,
+} from './member';
 import {
   approveMember,
   createInvite,
@@ -21,6 +30,8 @@ import {
   pushShare,
   revokeMember,
   setShareGroups,
+  settleShareKey,
+  ShareError,
   shareSession,
   stopSharing,
 } from './owner';
@@ -256,6 +267,101 @@ describe('access taken away', () => {
     expect(await m.repos.contracts.get('c9')).toBeUndefined();
     // What it had stays on the device.
     expect(await m.repos.contracts.get('c1')).toBeDefined();
+  });
+
+  it('changes the key: who stays reads on, a new member too, who left cannot', async () => {
+    const ctx = await owner();
+    const first = await createInvite({ ...ctx, name: 'Rita', origin: 'https://app.test' });
+    const leaving = await member(first.link, 'Rita');
+    const second = await createInvite({ ...ctx, name: 'Rui', origin: 'https://app.test' });
+    const staying = await member(second.link, 'Rui');
+    await approveAll(ctx);
+    await ctx.repos.contracts.put(contract('c1'));
+    await ctx.repos.contracts.put(contract('c2'));
+    await pushShare(ctx);
+    await ctx.repos.contracts.remove('c2');
+    await pushShare(ctx);
+    await leaving.receive();
+    await staying.receive();
+    const oldKey = leaving.profile.shared!.keys!['1']!;
+
+    await revokeMember({ ...ctx, memberId: leaving.profile.shared!.memberId });
+    expect((await getSettings(ctx.repos)).familyShare?.keyVersion).toBe(2);
+    // Everything on the server is under the new key, deletions included.
+    expect(serverDb.prepare('SELECT DISTINCT key_version AS v FROM share_records').all()).toEqual([
+      { v: 2 },
+    ]);
+
+    await ctx.repos.contracts.put(contract('c1', 'Luz depois'));
+    await pushShare(ctx);
+    await staying.receive();
+    expect(await staying.repos.contracts.get('c1')).toMatchObject({ label: 'Luz depois' });
+    expect(staying.profile.shared?.keys?.['2']).toBeDefined();
+
+    // Someone invited after the change reads it all, with the new key only.
+    const third = await createInvite({ ...ctx, name: 'Ana', origin: 'https://app.test' });
+    const late = await member(third.link, 'Ana');
+    await approveAll(ctx);
+    await late.receive();
+    expect(Object.keys(late.profile.shared?.keys ?? {})).toEqual(['2']);
+    expect(await late.repos.contracts.get('c1')).toMatchObject({ label: 'Luz depois' });
+    expect(await late.repos.contracts.get('c2')).toBeUndefined();
+
+    await leaving.receive();
+    expect(leaving.profile.shared?.status).toBe('revoked');
+    expect(leaving.profile.shared?.keys?.['2']).toBeUndefined();
+    expect(leaving.profile.shared?.keys?.['1']).toEqual(oldKey);
+  });
+
+  it('a key change cut short is finished before the next send', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: 'Rui', origin: 'https://app.test' });
+    const m = await member(link);
+    await approveAll(ctx);
+    await ctx.repos.contracts.put(contract('c1'));
+    await pushShare(ctx);
+    await m.receive();
+    // Only the first step happened: the new key kept here, the server not told.
+    const share = (await getSettings(ctx.repos)).familyShare!;
+    await updateSettings(ctx.repos, {
+      familyShare: {
+        ...share,
+        keyVersion: 2,
+        key: await exportShareKey(await generateShareKey()),
+      },
+    });
+    await expect(pushShare(ctx)).rejects.toEqual(new ShareError('key_changed'));
+
+    await settleShareKey(ctx);
+    await settleShareKey(ctx);
+    await ctx.repos.contracts.put(contract('c1', 'Luz depois'));
+    await pushShare(ctx);
+    await m.receive();
+    expect(await m.repos.contracts.get('c1')).toMatchObject({ label: 'Luz depois' });
+  });
+
+  it('the profile goes by itself 30 days after the access ended', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: '', origin: 'https://app.test' });
+    const m = await member(link);
+    await approveAll(ctx);
+    await ctx.repos.contracts.put(contract('c1'));
+    await pushShare(ctx);
+    await m.receive();
+    await stopSharing(ctx);
+    await m.receive();
+    const end = sharedProfileEnd(m.profile.shared!)!;
+    const day = 86_400_000;
+    expect(Date.parse(end) - Date.parse(m.profile.shared!.revokedAt!.slice(0, 10))).toBe(
+      REVOKED_PROFILE_DAYS * day,
+    );
+    // The owner's own profile is never touched.
+    expect(await purgeEndedSharedProfiles(new Date(Date.parse(end) - day))).toBe(0);
+    expect(await profilesDb.profiles.get(m.profile.id)).toBeDefined();
+    expect(await purgeEndedSharedProfiles(new Date(Date.parse(end)))).toBe(1);
+    expect(await profilesDb.profiles.get(m.profile.id)).toBeUndefined();
+    expect(await profilesDb.profiles.get(ctx.profile.id)).toBeDefined();
+    expect(await new ProfileDb(m.profile.id).contracts.count()).toBe(0);
   });
 
   it('a share the owner stopped counts as revoked', async () => {

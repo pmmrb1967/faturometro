@@ -7,8 +7,10 @@
  * arrives is kept encrypted with that key), marked `shared`. Its `email` holds the name
  * given to it here. It never syncs, and only the shared tables are ever written by it.
  */
+import Dexie from 'dexie';
 import { normalizeEmail, profilesDb, type Profile, type ProfileShared } from '../db/profiles';
 import type { Repositories } from '../db/repositories';
+import { profileDbName } from '../db/schema';
 import type { SyncMeta } from '../domain/types';
 import { createAccountKeys, decryptJson, encryptJson, PBKDF2_ITERATIONS } from '../lib/crypto';
 import { SyncHttpError } from '../sync/api';
@@ -250,4 +252,36 @@ async function applyShared(
   if (!value || typeof value !== 'object' || value.id !== record.id) return true;
   await repo.overwrite({ ...value, updatedAt: record.updatedAt } as never);
   return true;
+}
+
+/** A profile whose access was taken away is deleted by itself after this many days. */
+export const REVOKED_PROFILE_DAYS = 30;
+
+/** When a revoked shared profile goes by itself (ISO date), or undefined while it has access. */
+export function sharedProfileEnd(shared: ProfileShared): string | undefined {
+  if (shared.status !== 'revoked' || !shared.revokedAt) return undefined;
+  const end = new Date(Date.parse(shared.revokedAt) + REVOKED_PROFILE_DAYS * 86_400_000);
+  return end.toISOString().slice(0, 10);
+}
+
+/** Deletes a shared profile and its data from this device (someone else's data: no copy). */
+export async function deleteSharedProfile(profileId: string): Promise<void> {
+  const profile = await profilesDb.profiles.get(profileId);
+  if (!profile?.shared) return;
+  await Dexie.delete(profileDbName(profileId));
+  await profilesDb.profiles.delete(profileId);
+}
+
+/** Deletes the shared profiles whose access ended more than 30 days ago; how many. */
+export async function purgeEndedSharedProfiles(now = new Date()): Promise<number> {
+  const today = now.toISOString().slice(0, 10);
+  let deleted = 0;
+  for (const profile of await profilesDb.profiles.toArray()) {
+    const end = profile.shared ? sharedProfileEnd(profile.shared) : undefined;
+    if (end && end <= today) {
+      await deleteSharedProfile(profile.id);
+      deleted++;
+    }
+  }
+  return deleted;
 }
