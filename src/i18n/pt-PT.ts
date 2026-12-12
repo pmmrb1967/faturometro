@@ -18,7 +18,7 @@ export const t = {
   tagline: 'As faturas da casa, sem os teus dados saírem do dispositivo.',
   privacyPage: {
     title: 'Privacidade',
-    updated: 'Última atualização: 21 de novembro de 2026.',
+    updated: 'Última atualização: 12 de dezembro de 2026.',
     intro:
       'O Faturómetro foi feito para que as tuas faturas fiquem contigo. Esta página explica, sem letra miudinha, que dados existem, onde ficam e quem os pode ver.',
     sections: [
@@ -32,7 +32,7 @@ export const t = {
       {
         title: 'No teu dispositivo (sempre)',
         body: [
-          'A conta, as faturas, os contratos, os alertas, os gastos e as receitas que registares, os PDFs originais e os consumos da E-Redes que importares (só os totais por dia) ficam no armazenamento do browser deste dispositivo (IndexedDB), cifrados com uma chave que só a tua palavra-passe ou a tua chave de recuperação abrem.',
+          'A conta, as faturas, os contratos, os alertas, os gastos e as receitas que registares, os bens da casa e as suas fotografias, os PDFs originais e os consumos da E-Redes que importares (só os totais por dia) ficam no armazenamento do browser deste dispositivo (IndexedDB), cifrados com uma chave que só a tua palavra-passe ou a tua chave de recuperação abrem.',
           'Se usares a app sem conta, os dados ficam cifrados com uma chave guardada no próprio browser, sem palavra-passe: quem usar este browser consegue vê-los. Sem conta não há sincronização nem IA com chave tua (a IA gratuita funciona). Podes criar uma conta a qualquer momento sem perder nada.',
           'Não há cookies, publicidade nem registos com os teus dados.',
           'A câmara só abre quando carregas em "Ler talão". As imagens são analisadas neste dispositivo, só para encontrar o código QR, e não são guardadas nem enviadas.',
@@ -67,6 +67,15 @@ export const t = {
           'As sessões expiram ao fim de 30 dias. Os dados ficam no servidor até desligares a sincronização com a opção de apagar ou até apagares tudo (Definições).',
           'Se mudares do servidor para a tua cloud e escolheres apagar os dados do servidor, os registos e os originais saem logo; o email e o código da palavra-passe ficam mais 30 dias, para os teus outros dispositivos saberem da mudança, e depois são apagados.',
           'Para o serviço continuar gratuito há limites: os PDFs originais com mais de 12 meses saem do servidor e ficam só nos teus dispositivos; uma conta que não sincronize há 12 meses é apagada do servidor (os dados nos teus dispositivos ficam); e, quando o servidor está perto da lotação, não é possível ligar a sincronização em contas novas.',
+        ],
+      },
+      {
+        title: 'Partilhar com a família (só se a ligares)',
+        body: [
+          'Podes deixar alguém da tua casa ver os teus dados, só para consulta. Escolhes o que partilhas (faturas e contratos, gastos, receitas, bens da casa); as definições, as chaves da IA, os avisos e as correções nunca são partilhados, e as fotografias e os PDFs originais ainda não.',
+          'Os dados partilhados são cifrados no teu dispositivo com uma chave da partilha antes de saírem, e passam pelo servidor da sincronização, que não tem essa chave. O servidor guarda: cada registo cifrado, com um identificador, o tipo e a data da última alteração; e, de cada pessoa, a chave pública do dispositivo dela, a chave da partilha embrulhada para ela (que o servidor não consegue abrir), o nome que lhe deste (cifrado com a tua chave), a data em que entrou e a da última visita. Dos convites guarda só um resumo do código e a validade (7 dias). Conta para o espaço da tua conta.',
+          'Quem convidas não precisa de conta nem de email: os dados ficam num perfil à parte no dispositivo dessa pessoa, cifrados com uma palavra-passe dela. Antes de aprovares, comparas um código de 12 algarismos que aparece nos dois ecrãs, para teres a certeza de que é quem convidaste.',
+          'Quando retiras o acesso a alguém, a partilha passa a ter uma chave nova, que essa pessoa não recebe; o que ela já tinha descarregado fica no dispositivo dela até ela apagar o perfil, que se apaga sozinho na primeira vez que a app abre depois de passarem 30 dias. O servidor esquece essa pessoa 30 dias depois. Deixar de partilhar apaga a partilha do servidor, e apagar a conta também.',
         ],
       },
       {
