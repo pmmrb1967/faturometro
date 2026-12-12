@@ -48,6 +48,64 @@ export function WarrantyFields({
         value={value.seller}
         onChange={(event) => set('seller', event.target.value)}
       />
+      <WarrantyTermFields
+        id={id}
+        value={value}
+        errors={errors}
+        onChange={(terms) => onChange({ ...value, ...terms })}
+      />
+      {readFile && !otherFile ? (
+        <p className="muted">
+          {copy.fileFromReading(readFile.name)}{' '}
+          <button type="button" className="link-button" onClick={() => setOtherFile(true)}>
+            {copy.otherFile}
+          </button>
+        </p>
+      ) : (
+        <Field
+          id={`warranty-file-${id}`}
+          label={copy.file}
+          hint={hasDocument ? copy.fileKept : copy.fileHint}
+          type="file"
+          accept="application/pdf,image/*"
+          error={errors.file}
+          // Back to the file read, unless another one is chosen.
+          onChange={(event) => set('file', event.target.files?.[0] ?? readFile ?? null)}
+        />
+      )}
+      {readFile && !otherFile && errors.file && (
+        <p className="ingest-problem" role="alert">
+          {errors.file}
+        </p>
+      )}
+      <Field
+        id={`warranty-notes-${id}`}
+        label={copy.notes}
+        value={value.notes}
+        onChange={(event) => set('notes', event.target.value)}
+      />
+    </>
+  );
+}
+
+/** When the warranty starts and how long it runs (also in the item form). */
+export function WarrantyTermFields({
+  id,
+  value,
+  errors,
+  onChange,
+}: {
+  id: string;
+  value: Pick<WarrantyFieldsValue, 'deliveryDate' | 'term' | 'otherMonths'>;
+  errors: WarrantyFieldErrors;
+  onChange: (value: Pick<WarrantyFieldsValue, 'deliveryDate' | 'term' | 'otherMonths'>) => void;
+}) {
+  const set = <K extends 'deliveryDate' | 'term' | 'otherMonths'>(
+    key: K,
+    next: WarrantyFieldsValue[K],
+  ) => onChange({ ...value, [key]: next });
+  return (
+    <>
       <Field
         id={`warranty-delivery-${id}`}
         label={copy.deliveryDate}
@@ -83,36 +141,6 @@ export function WarrantyFields({
           onChange={(event) => set('otherMonths', event.target.value)}
         />
       )}
-      {readFile && !otherFile ? (
-        <p className="muted">
-          {copy.fileFromReading(readFile.name)}{' '}
-          <button type="button" className="link-button" onClick={() => setOtherFile(true)}>
-            {copy.otherFile}
-          </button>
-        </p>
-      ) : (
-        <Field
-          id={`warranty-file-${id}`}
-          label={copy.file}
-          hint={hasDocument ? copy.fileKept : copy.fileHint}
-          type="file"
-          accept="application/pdf,image/*"
-          error={errors.file}
-          // Back to the file read, unless another one is chosen.
-          onChange={(event) => set('file', event.target.files?.[0] ?? readFile ?? null)}
-        />
-      )}
-      {readFile && !otherFile && errors.file && (
-        <p className="ingest-problem" role="alert">
-          {errors.file}
-        </p>
-      )}
-      <Field
-        id={`warranty-notes-${id}`}
-        label={copy.notes}
-        value={value.notes}
-        onChange={(event) => set('notes', event.target.value)}
-      />
     </>
   );
 }

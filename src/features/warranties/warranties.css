@@ -147,3 +147,17 @@
   margin: 0;
   padding-left: 20px;
 }
+
+/* "Bens e garantias": which items the list shows (in use, with or without a warranty,
+   retired), like the tabs above it. */
+.item-filters {
+  flex-wrap: wrap;
+  /* Two rows on a phone: a rounded box rather than a pill. */
+  border-radius: 20px;
+}
+
+.item-filters .compare-tab[aria-pressed='true'] {
+  color: var(--accent);
+  font-weight: 700;
+  background: var(--accent-soft);
+}

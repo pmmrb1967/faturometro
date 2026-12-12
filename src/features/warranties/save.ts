@@ -1,5 +1,10 @@
 import type { Repositories } from '../../db/repositories';
-import type { Warranty } from '../../domain/types';
+import type {
+  HouseholdItem,
+  ItemCategory,
+  RetiredReason,
+  Warranty,
+} from '../../domain/types';
 import { WARRANTY_MONTHS } from '../../domain/warranty';
 import { sha256Hex } from '../../lib/crypto';
 import { refreshAlerts } from '../alerts/refresh';
@@ -88,9 +93,107 @@ export function validateWarrantyFields(
   return errors;
 }
 
+/** What the item form says about the item itself (all optional but the name). */
+export interface ItemDetails {
+  product: string;
+  category?: ItemCategory;
+  brand?: string;
+  model?: string;
+  serialNumber?: string;
+  room?: string;
+  seller?: string;
+  purchaseDate?: string;
+  priceCents?: number;
+  currentValueCents?: number;
+  notes?: string;
+}
+
+/** Fields the item form owns: everything else of the stored item is kept as it was. */
+const DETAIL_KEYS = [
+  'product',
+  'category',
+  'brand',
+  'model',
+  'serialNumber',
+  'room',
+  'seller',
+  'purchaseDate',
+  'priceCents',
+  'currentValueCents',
+  'notes',
+  'deliveryDate',
+  'months',
+] as const satisfies readonly (keyof HouseholdItem)[];
+
+/** Drops empty text and keys whose value is undefined. */
+function compact(details: ItemDetails): ItemDetails {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(details)) {
+    if (value === undefined) continue;
+    if (typeof value === 'string') {
+      const trimmed = value.trim();
+      if (trimmed) result[key] = trimmed;
+    } else result[key] = value;
+  }
+  return result as unknown as ItemDetails;
+}
+
 /**
- * Stores a warranty (and its new document, encrypted like the originals of
- * the invoices), then refreshes the alerts: one appears in its last days.
+ * Stores a household item (and its new invoice or receipt, encrypted like the
+ * originals of the invoices), then refreshes the alerts. `warranty` null: no
+ * warranty recorded. What the form does not own (photos, retirement, the
+ * purchase it came from) is kept as it was.
+ */
+export async function saveItem(
+  repos: Repositories,
+  input: {
+    existing?: HouseholdItem;
+    details: ItemDetails;
+    warranty: { deliveryDate: string; months: number } | null;
+    file?: File | null;
+    transactionId?: string;
+  },
+): Promise<HouseholdItem> {
+  const { existing } = input;
+  let fileHash = existing?.fileHash;
+  if (input.file) {
+    const bytes = new Uint8Array(await input.file.arrayBuffer());
+    fileHash = await sha256Hex(bytes);
+    await repos.documents.put({
+      fileHash,
+      mime: input.file.type || 'application/octet-stream',
+      bytes,
+    });
+  }
+  const kept: Partial<HouseholdItem> = { ...existing };
+  for (const key of DETAIL_KEYS) delete kept[key];
+  delete kept.updatedAt;
+  const details = compact(input.details);
+  const transactionId = input.transactionId ?? existing?.transactionId;
+  const saved = await repos.warranties.put({
+    ...kept,
+    id: existing?.id ?? crypto.randomUUID(),
+    ...details,
+    ...(details.priceCents !== undefined && details.priceCents <= 0 ? { priceCents: undefined } : {}),
+    ...(input.warranty ?? {}),
+    ...(fileHash ? { fileHash } : {}),
+    ...(transactionId ? { transactionId } : {}),
+    createdAt: existing?.createdAt ?? new Date().toISOString(),
+  } as HouseholdItem);
+  await refreshAlerts(repos);
+  return saved;
+}
+
+/** The fields of a stored item the purchase form does not show, to keep them. */
+function detailsOf(existing: HouseholdItem | undefined): Omit<ItemDetails, 'product'> {
+  if (!existing) return {};
+  const { category, brand, model, serialNumber, room, currentValueCents } = existing;
+  return { category, brand, model, serialNumber, room, currentValueCents };
+}
+
+/**
+ * Stores the warranty chosen in the purchase form ("Este mês"): the item with
+ * the purchase's day and amount; its other details (brand, room…) stay.
  */
 export async function saveWarranty(
   repos: Repositories,
@@ -103,36 +206,43 @@ export async function saveWarranty(
   },
 ): Promise<Warranty> {
   const { existing, value } = input;
-  let fileHash = existing?.fileHash;
-  if (value.file) {
-    const bytes = new Uint8Array(await value.file.arrayBuffer());
-    fileHash = await sha256Hex(bytes);
-    await repos.documents.put({
-      fileHash,
-      mime: value.file.type || 'application/octet-stream',
-      bytes,
-    });
-  }
-  const seller = value.seller.trim();
-  const notes = value.notes.trim();
-  const transactionId = input.transactionId ?? existing?.transactionId;
-  const saved = await repos.warranties.put({
-    id: existing?.id ?? crypto.randomUUID(),
-    product: value.product.trim(),
-    ...(seller ? { seller } : {}),
-    purchaseDate: input.purchaseDate,
-    deliveryDate: value.deliveryDate,
-    months: termMonths(value) ?? WARRANTY_MONTHS.new,
-    ...(input.priceCents !== undefined && input.priceCents > 0
-      ? { priceCents: input.priceCents }
-      : {}),
-    ...(fileHash ? { fileHash } : {}),
-    ...(transactionId ? { transactionId } : {}),
-    ...(notes ? { notes } : {}),
-    createdAt: existing?.createdAt ?? new Date().toISOString(),
+  return saveItem(repos, {
+    ...(existing ? { existing } : {}),
+    details: {
+      ...detailsOf(existing),
+      product: value.product,
+      seller: value.seller,
+      purchaseDate: input.purchaseDate,
+      ...(input.priceCents !== undefined ? { priceCents: input.priceCents } : {}),
+      notes: value.notes,
+    },
+    warranty: {
+      deliveryDate: value.deliveryDate,
+      months: termMonths(value) ?? WARRANTY_MONTHS.new,
+    },
+    file: value.file,
+    ...(input.transactionId ? { transactionId: input.transactionId } : {}),
   });
+}
+
+/** No longer in use (broken, sold, given away): kept, out of the alerts. */
+export async function retireItem(
+  repos: Repositories,
+  item: HouseholdItem,
+  retiredOn: string,
+  retiredReason: RetiredReason,
+): Promise<void> {
+  await repos.warranties.put({ ...item, retiredOn, retiredReason });
   await refreshAlerts(repos);
-  return saved;
+}
+
+/** Back in use. */
+export async function restoreItem(repos: Repositories, item: HouseholdItem): Promise<void> {
+  const restored = { ...item };
+  delete restored.retiredOn;
+  delete restored.retiredReason;
+  await repos.warranties.put(restored);
+  await refreshAlerts(repos);
 }
 
 export async function removeWarranty(repos: Repositories, id: string): Promise<void> {
