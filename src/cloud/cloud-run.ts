@@ -3,7 +3,7 @@ import { profilesDb, type Profile, type ProfileCloud } from '../db/profiles';
 import type { Repositories } from '../db/repositories';
 import { SYNCED_TABLES } from '../sync/engine';
 import type { FileSyncResult } from '../sync/files';
-import { downloadOriginals, uploadOriginals } from './cloud-files';
+import { downloadOriginals, removeDeletedOriginals, uploadOriginals } from './cloud-files';
 import type { CloudDrive } from './drive';
 import { driveFor } from './cloud-drives';
 import { cloudSync, type CloudSyncState } from './sync-protocol';
@@ -93,12 +93,15 @@ async function cloudSyncOnce(input: CloudRunInput): Promise<CloudRunOutput> {
 
   // First sync through the cloud on this device: originals sent only to the server go too.
   if (!cloud.lastSyncAt) await repos.documents.forgetUploads();
+  const deletion = await removeDeletedOriginals(repos, drive);
   const upload = cloud.files ? await uploadOriginals(repos, drive) : undefined;
+  const extraOutgoing = [...deletion.records, ...(upload?.records ?? [])];
   const synced = await cloudSync(repos, drive, start, {
-    ...(upload ? { extraOutgoing: upload.records } : {}),
+    ...(extraOutgoing.length > 0 ? { extraOutgoing } : {}),
     baseExtras: () => repos.documents.cloudRecords(),
     onPushed: async (state) => {
       // Sent: the originals' records are out, and their numbers are taken.
+      await deletion.confirm();
       await upload?.confirm();
       await saveCloud(stored, {
         ...((await profilesDb.profiles.get(stored.id))?.cloud ?? cloud),

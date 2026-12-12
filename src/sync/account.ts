@@ -29,7 +29,13 @@ import {
 } from '../lib/crypto';
 import { SyncApi, SyncHttpError } from './api';
 import { SYNCED_TABLES, syncNow, type SyncResult } from './engine';
-import { download, removeAllFiles, syncFiles, type FileSyncResult } from './files';
+import {
+  download,
+  removeAllFiles,
+  sendDocumentDeletions,
+  syncFiles,
+  type FileSyncResult,
+} from './files';
 
 export type SyncErrorCode =
   | 'wrong_password'
@@ -227,6 +233,7 @@ export async function runSync(input: {
       token,
       missesTables ? { ...sync, lastPulledSeq: 0 } : sync,
     );
+    await sendDocumentDeletions(input.repos, api, token);
     if (sync.files) files = await syncFiles(input.repos, api, token, input.masterKey);
   } catch (error) {
     if (await wasRemoved(error, api, sync)) {

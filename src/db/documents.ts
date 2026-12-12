@@ -56,6 +56,9 @@ export class DocumentStore {
   async put(file: DocumentFile): Promise<string> {
     const existing = await this.table.where('fileHash').equals(file.fileHash).first();
     if (existing && !existing.deletedAt) return existing.id;
+    // Kept again after it was deleted: a new document (new id), so the devices that
+    // know the old one as deleted take it; the old marker goes (one row per file).
+    if (existing) await this.table.delete(existing.id);
     const id = crypto.randomUUID();
     const addedAt = new Date().toISOString();
     const meta: DocumentMeta = { id, fileHash: file.fileHash, mime: file.mime, addedAt };
@@ -119,6 +122,66 @@ export class DocumentStore {
   async stateOf(fileHash: string): Promise<DocumentSyncState | undefined> {
     const row = await this.table.where('fileHash').equals(fileHash).first();
     return row && !row.deletedAt ? row.syncState : undefined;
+  }
+
+  /**
+   * Deletes a file no record uses any more: the contents go, a marker stays (so an
+   * older copy from another device does not bring it back), and the deletion waits
+   * to be told to the server or the cloud. Returns whether there was one.
+   */
+  async markDeleted(fileHash: string): Promise<boolean> {
+    const row = await this.table.where('fileHash').equals(fileHash).first();
+    if (!row || row.deletedAt) return false;
+    const now = new Date().toISOString();
+    // Strictly newer than any record of it, or last write wins would keep that one.
+    const updatedAt = new Date(
+      Math.max(Date.parse(now), Date.parse(row.updatedAt) + 1),
+    ).toISOString();
+    const deleted: StoredDocumentRow = {
+      id: row.id,
+      updatedAt,
+      deletedAt: now,
+      fileHash: row.fileHash,
+      // Never sent anywhere: nothing to tell.
+      syncState: row.syncState === 'local' ? 'deleted' : 'deleting',
+      enc: row.enc,
+    };
+    await this.table.put(deleted);
+    return true;
+  }
+
+  /** Deletions still to tell the server or the cloud, as records. */
+  async pendingDeletions(): Promise<
+    { table: 'documents'; id: string; updatedAt: string; deletedAt: string; enc: EncryptedBlob }[]
+  > {
+    const rows = await this.table.where('syncState').equals('deleting').toArray();
+    return rows.map((row) => ({
+      table: 'documents' as const,
+      id: row.id,
+      updatedAt: row.updatedAt,
+      deletedAt: row.deletedAt ?? row.updatedAt,
+      enc: row.enc,
+    }));
+  }
+
+  async markDeletionSent(id: string): Promise<void> {
+    const row = await this.table.get(id);
+    if (row?.syncState === 'deleting') await this.table.update(id, { syncState: 'deleted' });
+  }
+
+  /** Another device deleted it: the contents go here too. */
+  async applyRemoteDeletion(id: string, updatedAt: string, deletedAt: string): Promise<boolean> {
+    const row = await this.table.get(id);
+    if (!row || row.deletedAt || row.updatedAt >= updatedAt) return false;
+    await this.table.put({
+      id: row.id,
+      updatedAt,
+      deletedAt,
+      fileHash: row.fileHash,
+      syncState: 'deleted',
+      enc: row.enc,
+    });
+    return true;
   }
 
   /** Ids of documents only on this device (read one at a time: rows hold whole files). */
@@ -241,7 +304,13 @@ export class DocumentStore {
   async applyRemote(enc: EncryptedBlob, updatedAt: string): Promise<boolean> {
     const meta = (await decryptJson(this.key, enc)) as RemoteDocumentMeta;
     if (meta.onServer === false) return this.applyPruned(meta, updatedAt);
-    const here = await this.table.where('fileHash').equals(meta.fileHash).first();
+    let here = await this.table.where('fileHash').equals(meta.fileHash).first();
+    // Deleted here, then kept again elsewhere (a new id): the new one replaces the marker.
+    // The same id is the deleted one itself, from before: it stays deleted.
+    if (here?.deletedAt && here.id !== meta.id) {
+      await this.table.delete(here.id);
+      here = undefined;
+    }
     if (here) return this.adoptUpload(here, meta, updatedAt);
     if (await this.table.get(meta.id)) return false;
     await this.table.put({

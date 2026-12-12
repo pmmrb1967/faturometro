@@ -9,6 +9,7 @@ import { sha256Hex } from '../../lib/crypto';
 import { formatIsoDate } from '../../lib/dates';
 import { readExifDate } from '../../lib/exif';
 import { localDateTime, shrinkImage } from '../../lib/image';
+import { releaseDocuments } from '../documents/release';
 
 /** A photo ready to keep: smaller, as JPEG, with the day it was taken. */
 export interface PreparedPhoto {
@@ -68,7 +69,9 @@ export async function removePhoto(
   const photos = (item.photos ?? []).filter((photo) => photo.fileHash !== fileHash);
   const next: HouseholdItem = { ...item, photos };
   if (photos.length === 0) delete next.photos;
-  return repos.warranties.put(next);
+  const saved = await repos.warranties.put(next);
+  await releaseDocuments(repos, [fileHash]);
+  return saved;
 }
 
 /** Changes what a photo shows (the item, its label, something else). */

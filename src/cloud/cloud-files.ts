@@ -74,3 +74,29 @@ export async function downloadOriginals(
   }
   return { downloaded };
 }
+
+export interface OriginalsDeletion {
+  /** Deletion records to send in this sync's change file. */
+  records: OutgoingRecord[];
+  /** Once the records are sent: the deletions count as told. */
+  confirm(): Promise<void>;
+}
+
+/**
+ * The files deleted here: their contents leave the cloud folder (even when this
+ * device does not sync originals: another one may have sent them), and a deletion
+ * record goes to the other devices.
+ */
+export async function removeDeletedOriginals(
+  repos: Repositories,
+  drive: CloudDrive,
+): Promise<OriginalsDeletion> {
+  const records = await repos.documents.pendingDeletions();
+  for (const record of records) await drive.remove(originalPath(record.id));
+  return {
+    records,
+    confirm: async () => {
+      for (const record of records) await repos.documents.markDeletionSent(record.id);
+    },
+  };
+}

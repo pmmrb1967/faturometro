@@ -210,6 +210,44 @@ describe('runCloudSync', () => {
   });
 });
 
+describe('deleted originals in the cloud', () => {
+  it('leave the cloud folder and the other devices, even when this one syncs no originals', async () => {
+    const pdf = new TextEncoder().encode('%PDF-1.7 apagar');
+    const fileHash = await sha256Hex(new Uint8Array(pdf));
+    await repos.documents.put({ fileHash, mime: 'application/pdf', bytes: new Uint8Array(pdf) });
+    await runCloudSync({
+      profile: await setCloudFileSync(profile, true),
+      masterKey: keys.masterKey,
+      repos,
+      drive,
+    });
+    const originals = () => [...drive.files.keys()].filter((path) => path.startsWith('originais/'));
+    expect(originals()).toHaveLength(1);
+
+    const other = await secondDevice();
+    const otherWithFiles = await setCloudFileSync(other.profile, true);
+    await runCloudSync({ ...other, profile: otherWithFiles, drive });
+    expect(await other.repos.documents.getByFileHash(fileHash)).toBeDefined();
+
+    // This device stops syncing originals, then deletes the file.
+    const withoutFiles = await setCloudFileSync(
+      (await profilesDb.profiles.get(profile.id))!,
+      false,
+    );
+    expect(await repos.documents.markDeleted(fileHash)).toBe(true);
+    await runCloudSync({ profile: withoutFiles, masterKey: keys.masterKey, repos, drive });
+    expect(originals()).toEqual([]);
+    expect(await repos.documents.pendingDeletions()).toEqual([]);
+
+    await runCloudSync({
+      ...other,
+      profile: (await profilesDb.profiles.get(other.profile.id))!,
+      drive,
+    });
+    expect(await other.repos.documents.getByFileHash(fileHash)).toBeUndefined();
+  });
+});
+
 describe('changeAccountPassword with the cloud', () => {
   it('rewrites the account file, so a new device signs in with the new password', async () => {
     await changeAccountPassword({

@@ -3,6 +3,7 @@ import type { HouseholdItem, ItemCategory, RetiredReason, Warranty } from '../..
 import { WARRANTY_MONTHS } from '../../domain/warranty';
 import { sha256Hex } from '../../lib/crypto';
 import { refreshAlerts } from '../alerts/refresh';
+import { releaseDocuments } from '../documents/release';
 
 export type WarrantyTerm = 'new' | 'usedAgreed' | 'other';
 
@@ -177,6 +178,10 @@ export async function saveItem(
     ...(transactionId ? { transactionId } : {}),
     createdAt: existing?.createdAt ?? new Date().toISOString(),
   } as HouseholdItem);
+  // A new invoice or receipt replaced the one kept: that one goes if nothing else uses it.
+  if (existing?.fileHash && existing.fileHash !== fileHash) {
+    await releaseDocuments(repos, [existing.fileHash]);
+  }
   await refreshAlerts(repos);
   return saved;
 }
@@ -242,7 +247,12 @@ export async function restoreItem(repos: Repositories, item: HouseholdItem): Pro
   await refreshAlerts(repos);
 }
 
+/** Deletes an item, and its invoice and photos when nothing else uses them. */
 export async function removeWarranty(repos: Repositories, id: string): Promise<void> {
+  const item = await repos.warranties.get(id);
   await repos.warranties.remove(id);
+  if (item) {
+    await releaseDocuments(repos, [item.fileHash, ...(item.photos ?? []).map((p) => p.fileHash)]);
+  }
   await refreshAlerts(repos);
 }

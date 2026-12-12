@@ -463,6 +463,47 @@ describe('original files', () => {
     expect(again.files?.uploaded).toBe(0);
   });
 
+  it('a file deleted on one device leaves the server and the other devices', async () => {
+    const a = await deviceA();
+    await a.repos.documents.put({ fileHash: 'h-del', mime: 'application/pdf', bytes: pdf });
+    let stateA = (await runSync({ ...a, profile: await setFileSync(a.profile, true), api }))
+      .profile;
+    expect(fileDb.prepare('SELECT COUNT(*) AS n FROM chunks').get()).toEqual({ n: 1 });
+
+    const b = await deviceB();
+    const stateB = (await runSync({ ...b, profile: await setFileSync(b.profile, true), api }))
+      .profile;
+    expect(await b.repos.documents.getByFileHash('h-del')).toBeDefined();
+
+    // Device A deletes it (no record uses it any more) and syncs.
+    expect(await a.repos.documents.markDeleted('h-del')).toBe(true);
+    stateA = (await on(stateA, () => runSync({ ...a, profile: stateA, api }))).profile;
+    expect(fileDb.prepare('SELECT COUNT(*) AS n FROM chunks').get()).toEqual({ n: 0 });
+    expect(await a.repos.documents.pendingDeletions()).toEqual([]);
+
+    // Device B drops its copy, and does not upload or download it again.
+    const after = await on(stateB, () => runSync({ ...b, profile: stateB, api }));
+    expect(await b.repos.documents.getByFileHash('h-del')).toBeUndefined();
+    expect(after.files).toMatchObject({ uploaded: 0, downloaded: 0 });
+    expect(fileDb.prepare('SELECT COUNT(*) AS n FROM chunks').get()).toEqual({ n: 0 });
+  });
+
+  it('tells the server about a deletion even without file sync on this device', async () => {
+    const a = await deviceA();
+    await a.repos.documents.put({ fileHash: 'h-x', mime: 'application/pdf', bytes: pdf });
+    const stateA = (await runSync({ ...a, profile: await setFileSync(a.profile, true), api }))
+      .profile;
+    const b = await deviceB();
+    let stateB = (await runSync({ ...b, api })).profile;
+    expect(await b.repos.documents.stateOf('h-x')).toBe('remote');
+
+    expect(await b.repos.documents.markDeleted('h-x')).toBe(true);
+    stateB = (await on(stateB, () => runSync({ ...b, profile: stateB, api }))).profile;
+    expect(fileDb.prepare('SELECT COUNT(*) AS n FROM chunks').get()).toEqual({ n: 0 });
+    await on(stateA, () => runSync({ ...a, profile: stateA, api }));
+    expect(await a.repos.documents.getByFileHash('h-x')).toBeUndefined();
+  });
+
   it('downloads automatically when file sync is on', async () => {
     const a = await deviceA();
     await a.repos.documents.put({ fileHash: 'h1', mime: 'application/pdf', bytes: pdf });

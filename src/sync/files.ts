@@ -159,3 +159,28 @@ export async function download(
   await repos.documents.storeDownloaded(meta, data);
   return true;
 }
+
+/**
+ * Tells the server about the files deleted here: their contents go (freeing the
+ * account's space) and a deletion record reaches the other devices. Runs with
+ * every sync, even without originals on this device: another one may have sent them.
+ */
+export async function sendDocumentDeletions(
+  repos: Repositories,
+  api: SyncApi,
+  token: string,
+): Promise<number> {
+  let sent = 0;
+  for (const record of await repos.documents.pendingDeletions()) {
+    try {
+      await api.deleteFile(token, record.id);
+    } catch (error) {
+      // No contents there (never sent, or no file sync on this server): nothing to free.
+      if (!(error instanceof SyncHttpError && error.status === 404)) throw error;
+    }
+    await api.push(token, [record]);
+    await repos.documents.markDeletionSent(record.id);
+    sent++;
+  }
+  return sent;
+}

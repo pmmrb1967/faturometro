@@ -22,7 +22,19 @@ export interface StoredRow {
  * - `pruned`: here, and removed from the server by the originals window;
  * - `gone`: known from another device, contents no longer on the server nor here.
  */
-export type DocumentSyncState = 'local' | 'uploaded' | 'remote' | 'pruned' | 'gone';
+/**
+ * Where a document's contents are. `deleting`: deleted here (no reference left), the
+ * deletion still to tell the server or the cloud; `deleted`: told (or told by another
+ * device). Deleted rows keep only the metadata, so an older copy does not come back.
+ */
+export type DocumentSyncState =
+  | 'local'
+  | 'uploaded'
+  | 'remote'
+  | 'pruned'
+  | 'gone'
+  | 'deleting'
+  | 'deleted';
 
 /** Documents also carry the file contents, encrypted separately. */
 export interface StoredDocumentRow extends StoredRow {
