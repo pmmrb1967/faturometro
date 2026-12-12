@@ -16,6 +16,7 @@
  *   (POST /v1/changes and PUT /v1/files/… answer 410 once the account moved to the cloud)
  *   PUT    /v1/keys       {authKey, salt, iterations, wrappedKey} → {token}  (password change)
  *   DELETE /v1/account                                    → 204  (deletes everything)
+ * Family sharing (read only; routes in server/src/shares.ts): /v1/shares/…
  *   POST   /v1/moved      {to: 'cloud', deleteData}       → 204  (sync moved to the user's cloud;
  *          deleteData removes records and files, keeping the account: administrators keep their link)
  *   (/v1/keys, DELETE /v1/account and /v1/moved also need the header X-Owner-Proof once the account has one)
@@ -50,6 +51,8 @@ import {
   type WorkersAi,
 } from './ai-free';
 import type { Sql } from './db';
+import { encoder, HttpError, json, randomToken, sameHex, sha256Hex, toBase64 } from './http';
+import { createShares, SHARE_FILE_PREFIX } from './shares';
 
 export interface AppConfig {
   sql: Sql;
@@ -189,35 +192,6 @@ const schemas = {
     wrappedKey,
   }),
 };
-
-class HttpError extends Error {
-  readonly status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
-}
-
-const encoder = new TextEncoder();
-
-async function sha256Hex(text: string): Promise<string> {
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(text)));
-  return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
-}
-
-function toBase64(bytes: Uint8Array): string {
-  let binary = '';
-  for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary);
-}
-
-/** Constant-time comparison of equal-length hex strings (also used for the admin token). */
-function sameHex(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
 
 async function fakeSalt(secret: string, address: string): Promise<string> {
   const key = await crypto.subtle.importKey(
@@ -360,10 +334,7 @@ export function createApp(config: AppConfig) {
   }
 
   async function newSession(userId: string): Promise<string> {
-    const token = toBase64(crypto.getRandomValues(new Uint8Array(32)))
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=+$/, '');
+    const token = randomToken();
     const expires = new Date(now().getTime() + SESSION_DAYS * 86_400_000).toISOString();
     await sql.run(
       'DELETE FROM sessions WHERE user_id = ? AND expires_at < ?',
@@ -545,9 +516,27 @@ export function createApp(config: AppConfig) {
     throw new HttpError(404, 'Not found');
   }
 
+  const shares = createShares({
+    sql,
+    ...(config.files ? { files: config.files } : {}),
+    now,
+    body,
+    owner: async (request) => {
+      const user = await userFromToken(request);
+      return { id: user.id, fileQuota: fileQuota(user) };
+    },
+    limitJoin: (request) => limitPerIp(request, 'register'),
+    recordQuotaBytes: config.recordQuotaBytes ?? RECORD_QUOTA_BYTES,
+    filesTotalBytes: config.filesTotalBytes ?? FILES_TOTAL_BYTES,
+  });
+
   async function route(request: Request, url: URL): Promise<Response> {
     const path = url.pathname;
     const method = request.method;
+
+    // Family sharing: its own module (family members have no account here).
+    const shared = await shares.route(request, url);
+    if (shared) return shared;
 
     if (method === 'POST' && path === '/v1/prelogin') {
       const { email: address } = await body(request, schemas.prelogin);
@@ -895,7 +884,11 @@ export function createApp(config: AppConfig) {
       const input = await body(request, schemas.moved);
       await sql.run('UPDATE users SET moved_to = ? WHERE id = ?', input.to, user.id);
       if (input.deleteData) {
-        await config.files?.run('DELETE FROM chunks WHERE user_id = ?', user.id);
+        // The family share is not part of the sync that moved: its files stay.
+        await config.files?.run(
+          `DELETE FROM chunks WHERE user_id = ? AND file_id NOT LIKE '${SHARE_FILE_PREFIX}%'`,
+          user.id,
+        );
         await sql.run('DELETE FROM records WHERE user_id = ?', user.id);
         await sql.run('UPDATE users SET records_bytes = 0 WHERE id = ?', user.id);
       }
@@ -904,6 +897,7 @@ export function createApp(config: AppConfig) {
 
     if (method === 'DELETE' && path === '/v1/account') {
       await requireOwner(request, user);
+      await shares.removeShare(user.id);
       await config.files?.run('DELETE FROM chunks WHERE user_id = ?', user.id);
       await sql.run('DELETE FROM records WHERE user_id = ?', user.id);
       await sql.run('DELETE FROM sessions WHERE user_id = ?', user.id);
@@ -951,11 +945,4 @@ export function createApp(config: AppConfig) {
       return cors(request, json({ error: 'Server error' }, 500));
     }
   };
-}
-
-function json(value: unknown, status = 200): Response {
-  return new Response(JSON.stringify(value), {
-    status,
-    headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
-  });
 }

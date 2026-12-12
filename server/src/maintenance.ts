@@ -4,6 +4,7 @@
  * and stores usage totals for the admission brake and the weekly alert. Only ids, dates and sizes are touched.
  */
 import type { Sql } from './db';
+import { REVOKED_KEEP_DAYS } from './shares';
 
 export const INACTIVE_MONTHS = 12;
 export const TOMBSTONE_MONTHS = 24;
@@ -59,6 +60,11 @@ export async function runMaintenance(config: MaintenanceConfig): Promise<Mainten
   if (inactive.length > 0) {
     // Set-based statements: a handful of queries whatever the number of accounts.
     const ids = JSON.stringify(inactive.map((row) => row.id));
+    const shares = `SELECT id FROM shares WHERE user_id IN (SELECT value FROM json_each(?))`;
+    await sql.run(`DELETE FROM share_records WHERE share_id IN (${shares})`, ids);
+    await sql.run(`DELETE FROM share_invites WHERE share_id IN (${shares})`, ids);
+    await sql.run(`DELETE FROM share_members WHERE share_id IN (${shares})`, ids);
+    await sql.run('DELETE FROM shares WHERE user_id IN (SELECT value FROM json_each(?))', ids);
     await files?.run('DELETE FROM chunks WHERE user_id IN (SELECT value FROM json_each(?))', ids);
     await sql.run('DELETE FROM records WHERE user_id IN (SELECT value FROM json_each(?))', ids);
     await sql.run('DELETE FROM sessions WHERE user_id IN (SELECT value FROM json_each(?))', ids);
@@ -79,6 +85,13 @@ export async function runMaintenance(config: MaintenanceConfig): Promise<Mainten
     new Date(now.getTime() - CONTRIB_KEEP_DAYS * 86_400_000).toISOString(),
   );
 
+  // Family sharing: expired invites, and members revoked long ago (their profile is gone too).
+  await sql.run('DELETE FROM share_invites WHERE expires_at <= ?', now.toISOString());
+  await sql.run(
+    `DELETE FROM share_members WHERE status = 'revoked' AND revoked_at < ?`,
+    new Date(now.getTime() - REVOKED_KEEP_DAYS * 86_400_000).toISOString(),
+  );
+
   // The free AI's daily counts are only needed on their day.
   await sql.run('DELETE FROM ai_free_daily WHERE date < ?', today);
 
@@ -88,7 +101,8 @@ export async function runMaintenance(config: MaintenanceConfig): Promise<Mainten
   await sql.run(
     `INSERT OR REPLACE INTO stats (id, accounts, records_bytes, files_bytes, computed_at)
      VALUES (1, (SELECT COUNT(*) FROM users),
-       (SELECT COALESCE(SUM(LENGTH(enc)), 0) FROM records), ?, ?)`,
+       (SELECT COALESCE(SUM(LENGTH(enc)), 0) FROM records)
+         + (SELECT COALESCE(SUM(LENGTH(enc)), 0) FROM share_records), ?, ?)`,
     filesBytes,
     now.toISOString(),
   );
