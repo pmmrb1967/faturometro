@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { SelectField } from '../../components/Field';
+import { useReadOnly } from '../share/read-only';
 import type { HouseholdItem, ItemPhoto } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
 import { UnreadableImageError } from '../../lib/image';
@@ -117,6 +118,7 @@ function problemOf(error: unknown): string {
 /** On an item's card: its photos, adding more, and the viewer. */
 export function ItemPhotos({ item }: { item: HouseholdItem }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const [adding, setAdding] = useState(false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
@@ -152,7 +154,7 @@ export function ItemPhotos({ item }: { item: HouseholdItem }) {
           ))}
         </div>
       )}
-      {adding ? (
+      {readOnly ? null : adding ? (
         <>
           <PhotoPicker id={item.id} busy={busy} onPicked={(files, kind) => void add(files, kind)} />
           <button type="button" className="link-button" onClick={() => setAdding(false)}>
@@ -193,6 +195,7 @@ function PhotoViewer({
   onClose: () => void;
 }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const dialog = useRef<HTMLDialogElement>(null);
   /** The photo whose removal waits for a yes (another photo shown cancels it). */
   const [confirming, setConfirming] = useState<string | null>(null);
@@ -234,20 +237,22 @@ function PhotoViewer({
       <p className="meta">
         {copy.kindShort[photo.kind]} · {photoDate(photo)}
       </p>
-      <SelectField
-        id={`viewer-kind-${photo.fileHash}`}
-        label={copy.kindLabel}
-        value={photo.kind}
-        onChange={(event) =>
-          void setPhotoKind(repos, item, photo.fileHash, event.target.value as ItemPhoto['kind'])
-        }
-      >
-        {KINDS.map((value) => (
-          <option key={value} value={value}>
-            {copy.kinds[value]}
-          </option>
-        ))}
-      </SelectField>
+      {!readOnly && (
+        <SelectField
+          id={`viewer-kind-${photo.fileHash}`}
+          label={copy.kindLabel}
+          value={photo.kind}
+          onChange={(event) =>
+            void setPhotoKind(repos, item, photo.fileHash, event.target.value as ItemPhoto['kind'])
+          }
+        >
+          {KINDS.map((value) => (
+            <option key={value} value={value}>
+              {copy.kinds[value]}
+            </option>
+          ))}
+        </SelectField>
+      )}
       <div className="month-actions">
         <button
           type="button"
@@ -266,7 +271,7 @@ function PhotoViewer({
           {copy.next}
         </button>
       </div>
-      {confirming === photo.fileHash ? (
+      {readOnly ? null : confirming === photo.fileHash ? (
         <div className="month-confirm" role="alert">
           <p>{copy.confirmRemove}</p>
           <div className="month-actions">

@@ -35,6 +35,18 @@ export interface RemoteDocumentMeta extends DocumentMeta {
   onServer?: false;
 }
 
+/**
+ * A file shared with this (read-only) profile by its owner: where its contents are on the
+ * share and how to open them. Kept as the row's `enc`, like the others' metadata.
+ */
+export interface SharedDocumentMeta extends DocumentMeta {
+  /** On the share: `v<keyVersion>-<id>`, sealed with that version of the share key. */
+  fileId: string;
+  keyVersion: number;
+  bytesIv: string;
+  chunks: number;
+}
+
 /** A document whose contents are waiting to be uploaded. */
 export interface PendingUpload {
   id: string;
@@ -397,6 +409,75 @@ export class DocumentStore {
     const row = await this.table.where('fileHash').equals(fileHash).first();
     if (!row || row.deletedAt || row.syncState !== 'remote') return undefined;
     return (await decryptJson(this.key, row.enc)) as RemoteDocumentMeta;
+  }
+
+  /**
+   * Ids of the documents of these files, by file (the index only: rows hold whole files).
+   * Deleted documents are left out.
+   */
+  async liveIdsByHash(fileHashes: Iterable<string>): Promise<Map<string, string>> {
+    const deleted = new Set(
+      await this.table.where('syncState').anyOf('deleting', 'deleted').primaryKeys(),
+    );
+    const result = new Map<string, string>();
+    for (const fileHash of fileHashes) {
+      const ids = await this.table.where('fileHash').equals(fileHash).primaryKeys();
+      const id = ids.find((candidate) => !deleted.has(candidate));
+      if (id) result.set(fileHash, id);
+    }
+    return result;
+  }
+
+  /** The document with this id, when its contents are on this device. */
+  async getById(id: string): Promise<(DocumentFile & { addedAt: string }) | undefined> {
+    const row = await this.table.get(id);
+    if (!row || row.deletedAt || !row.encBytes) return undefined;
+    const meta = (await decryptJson(this.key, row.enc)) as DocumentMeta;
+    return {
+      fileHash: meta.fileHash,
+      mime: meta.mime,
+      addedAt: meta.addedAt,
+      bytes: await decryptBytes(this.key, row.encBytes),
+    };
+  }
+
+  /**
+   * A file of the family share (read-only profile): known here, contents fetched when
+   * opened. Sent again (a new share key) it only updates where to find it.
+   */
+  async applyShared(meta: SharedDocumentMeta, updatedAt: string): Promise<void> {
+    const enc = await encryptJson(this.key, meta);
+    const row = await this.table.get(meta.id);
+    if (row && !row.deletedAt) {
+      await this.table.update(meta.id, { enc, updatedAt });
+      return;
+    }
+    // One row per file: a deleted one of the same file goes.
+    const old = await this.table.where('fileHash').equals(meta.fileHash).primaryKeys();
+    await this.table.bulkDelete(old);
+    await this.table.put({
+      id: meta.id,
+      updatedAt,
+      fileHash: meta.fileHash,
+      syncState: 'remote',
+      enc,
+    });
+  }
+
+  /** Where a shared file is, while its contents are not on this device yet. */
+  async sharedMetaByFileHash(fileHash: string): Promise<SharedDocumentMeta | undefined> {
+    const row = await this.table.where('fileHash').equals(fileHash).first();
+    if (!row || row.deletedAt || row.syncState !== 'remote') return undefined;
+    const meta = (await decryptJson(this.key, row.enc)) as Partial<SharedDocumentMeta>;
+    return meta.fileId ? (meta as SharedDocumentMeta) : undefined;
+  }
+
+  /** The contents of a shared file, fetched and opened: kept encrypted with this key. */
+  async storeShared(id: string, bytes: Uint8Array<ArrayBuffer>): Promise<void> {
+    await this.table.update(id, {
+      encBytes: await encryptBytes(this.key, bytes),
+      syncState: 'local',
+    });
   }
 
   /** Stores contents downloaded from the server (still encrypted with the master key). */

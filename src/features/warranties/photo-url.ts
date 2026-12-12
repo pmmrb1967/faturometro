@@ -1,6 +1,10 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useMemo } from 'react';
+import { openSharedFile } from '../../share/member';
 import { useSession } from '../auth/session-context';
+
+/** Shared photos asked for in this visit (one try each; a failure may try again). */
+const tried = new Set<string>();
 
 /** An object URL for bytes, revoked when they change or the component goes. */
 export function useBytesUrl(
@@ -23,6 +27,13 @@ export function usePhotoUrl(fileHash: string): string | null | undefined {
       session ? ((await session.repos.documents.getByFileHash(fileHash)) ?? null) : null,
     [session, fileHash],
   );
+  // A shared profile fetches the owner's photo the first time it is shown.
+  const fetchShared = file === null && Boolean(session?.profile.shared) && fileHash !== '';
+  useEffect(() => {
+    if (!fetchShared || !session || tried.has(fileHash)) return;
+    tried.add(fileHash);
+    void openSharedFile({ ...session, fileHash }).catch(() => tried.delete(fileHash));
+  }, [fetchShared, session, fileHash]);
   // The type as kept: photos are JPEG, the demonstration's drawings SVG.
   const url = useBytesUrl(file ? file.bytes : undefined, file ? file.mime : undefined);
   if (file === undefined) return undefined;

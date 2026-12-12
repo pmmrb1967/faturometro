@@ -9,6 +9,7 @@
  */
 import Dexie from 'dexie';
 import { normalizeEmail, profilesDb, type Profile, type ProfileShared } from '../db/profiles';
+import type { SharedDocumentMeta } from '../db/documents';
 import type { Repositories } from '../db/repositories';
 import { profileDbName } from '../db/schema';
 import type { SyncMeta } from '../domain/types';
@@ -25,6 +26,7 @@ import {
   unwrapShareKey,
   verificationCode,
 } from './crypto';
+import { fetchSharedFile, SHARED_FILES, sharedFileId } from './files';
 import { SHARE_GROUPS } from './owner';
 
 /** Every table a share can carry: nothing else is ever written from it. */
@@ -168,22 +170,7 @@ export async function receiveShare(input: {
   profile = await saveShared(profile, { status: me.status, shareId: me.shareId, keys });
   if (me.status !== 'active') return { profile, received: 0 };
 
-  const privateKey = await importPrivateKey(
-    (await decryptJson(input.masterKey, shared.privateKey)) as JsonWebKey,
-  );
-  const opened = new Map<number, CryptoKey>();
-  async function keyFor(version: number): Promise<CryptoKey | null> {
-    const cached = opened.get(version);
-    if (cached) return cached;
-    const wrapped = keys[String(version)];
-    if (!wrapped) return null;
-    const key = await unwrapShareKey(wrapped, privateKey, {
-      shareId: me.shareId,
-      keyVersion: version,
-    });
-    opened.set(version, key);
-    return key;
-  }
+  const keyFor = await shareKeys(input.masterKey, { ...shared, keys }, me.shareId);
 
   let since = profile.shared?.lastPulledSeq ?? 0;
   let received = 0;
@@ -215,6 +202,46 @@ export async function receiveShare(input: {
   return { profile, received };
 }
 
+/** The share key of each version, unwrapped with this profile's private key when asked. */
+async function shareKeys(
+  masterKey: CryptoKey,
+  shared: ProfileShared,
+  shareId: string,
+): Promise<(version: number) => Promise<CryptoKey | null>> {
+  const privateKey = await importPrivateKey(
+    (await decryptJson(masterKey, shared.privateKey)) as JsonWebKey,
+  );
+  const opened = new Map<number, CryptoKey>();
+  return async (version) => {
+    const cached = opened.get(version);
+    if (cached) return cached;
+    const wrapped = shared.keys?.[String(version)];
+    if (!wrapped) return null;
+    const key = await unwrapShareKey(wrapped, privateKey, { shareId, keyVersion: version });
+    opened.set(version, key);
+    return key;
+  };
+}
+
+/** Fetches a shared photo or original when it is opened; false when it cannot be had. */
+export async function openSharedFile(input: {
+  profile: Profile;
+  masterKey: CryptoKey;
+  repos: Repositories;
+  fileHash: string;
+  api?: ShareApi;
+}): Promise<boolean> {
+  const shared = input.profile.shared;
+  if (!shared?.shareId || shared.status !== 'active') return false;
+  return fetchSharedFile({
+    repos: input.repos,
+    api: input.api ?? new ShareApi(shared.serverUrl),
+    readToken: (await decryptJson(input.masterKey, shared.readToken)) as string,
+    fileHash: input.fileHash,
+    keyFor: await shareKeys(input.masterKey, shared, shared.shareId),
+  });
+}
+
 async function revoked(profile: Profile): Promise<Profile> {
   if (profile.shared?.status === 'revoked') return profile;
   return saveShared(profile, { status: 'revoked', revokedAt: new Date().toISOString() });
@@ -230,6 +257,7 @@ async function applyShared(
   record: PulledShareRecord,
   keyFor: (version: number) => Promise<CryptoKey | null>,
 ): Promise<boolean> {
+  if (record.table === SHARED_FILES) return applySharedFile(repos, record, keyFor);
   if (!SHAREABLE_TABLES.has(record.table)) return true;
   const repo = repos[record.table as SyncedTable];
   if (record.deletedAt) {
@@ -251,6 +279,38 @@ async function applyShared(
   // Sealed for this id (checked by the key); the contents must say the same.
   if (!value || typeof value !== 'object' || value.id !== record.id) return true;
   await repo.overwrite({ ...value, updatedAt: record.updatedAt } as never);
+  return true;
+}
+
+/** Where a shared file is (its contents come when it is opened), or that it went. */
+async function applySharedFile(
+  repos: Repositories,
+  record: PulledShareRecord,
+  keyFor: (version: number) => Promise<CryptoKey | null>,
+): Promise<boolean> {
+  if (record.deletedAt) {
+    await repos.documents.applyRemoteDeletion(record.id, record.updatedAt, record.deletedAt);
+    return true;
+  }
+  if (!record.enc) return true;
+  const key = await keyFor(record.keyVersion);
+  if (!key) return false;
+  const meta = (await openRecord(
+    key,
+    { table: record.table, id: record.id, keyVersion: record.keyVersion },
+    record.enc,
+  )) as SharedDocumentMeta | null;
+  if (
+    !meta ||
+    meta.id !== record.id ||
+    meta.keyVersion !== record.keyVersion ||
+    meta.fileId !== sharedFileId(record.id, record.keyVersion) ||
+    typeof meta.fileHash !== 'string' ||
+    !Number.isInteger(meta.chunks)
+  ) {
+    return true;
+  }
+  await repos.documents.applyShared(meta, record.updatedAt);
   return true;
 }
 

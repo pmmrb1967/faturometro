@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { DocumentSyncState } from '../../db/schema';
 import { t } from '../../i18n/pt-PT';
+import { openSharedFile } from '../../share/member';
 import { fetchOriginal } from '../../sync/account';
 import { useSession } from '../auth/session-context';
 
@@ -28,7 +29,10 @@ export function OriginalButton({
     try {
       let file = await session.repos.documents.getByFileHash(fileHash);
       if (!file && state === 'remote') {
-        if (await fetchOriginal({ ...session, fileHash })) {
+        const fetched = session.profile.shared
+          ? await openSharedFile({ ...session, fileHash })
+          : await fetchOriginal({ ...session, fileHash });
+        if (fetched) {
           file = await session.repos.documents.getByFileHash(fileHash);
         }
       }

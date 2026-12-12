@@ -29,6 +29,7 @@ import { fromHttp, SyncError } from '../sync/account';
 import { DEFAULT_SYNC_URL } from '../sync/config';
 import type { SyncedTable } from '../sync/engine';
 import { ShareApi, type OutgoingShareRecord, type ShareMember } from './api';
+import { pushSharedFiles, SHARED_FILES } from './files';
 import {
   exportShareKey,
   generateShareKey,
@@ -225,7 +226,8 @@ export async function pushShare(input: ShareContext): Promise<SharePushResult> {
   let removedTables = 0;
   try {
     for (const table of await input.repos.shareSent.tables()) {
-      if ((chosen as string[]).includes(table)) continue;
+      // The files follow their records (below), not a group of their own.
+      if ((chosen as string[]).includes(table) || table === SHARED_FILES) continue;
       await api.removeTable(token, table);
       await input.repos.shareSent.forgetTable(table);
       removedTables++;
@@ -289,6 +291,15 @@ export async function pushShare(input: ShareContext): Promise<SharePushResult> {
       await input.repos.shareSent.record(batch.map((item) => item.sent));
       sent += batch.length;
     }
+    // The files after the records: a member may see a photo listed before it is there.
+    sent += await pushSharedFiles({
+      repos: input.repos,
+      api,
+      token,
+      key,
+      keyVersion: share.keyVersion,
+      groups: new Set(SHARE_GROUP_ORDER.filter((group) => isShared(share, group))),
+    });
     return { sent, removedTables };
   } catch (error) {
     fromShareHttp(error);

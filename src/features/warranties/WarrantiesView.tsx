@@ -270,8 +270,7 @@ function ItemCard({
         {meta && <span className="meta">{meta}</span>}
       </div>
       <span className="list-badge warranty-badge">{copy.states[cardState]}</span>
-      {/* Photos are not shared (yet): only the owner has them. */}
-      {!readOnly && <ItemPhotos item={item} />}
+      <ItemPhotos item={item} />
       {item.retiredOn ? (
         <p className="warranty-when">
           {copy.retiredOn(

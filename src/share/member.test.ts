@@ -16,6 +16,7 @@ import {
   JoinError,
   memberCode,
   parseInvite,
+  openSharedFile,
   purgeEndedSharedProfiles,
   receiveShare,
   REVOKED_PROFILE_DAYS,
@@ -42,13 +43,17 @@ const SERVER = 'https://sync.test';
 let syncApi: SyncApi;
 let shareApi: ShareApi;
 let serverDb: ReturnType<typeof memorySql>['db'];
+let fileDb: ReturnType<typeof memorySql>['db'];
 
 beforeEach(async () => {
   await profilesDb.profiles.clear();
   const records = memorySql();
+  const files = memorySql('migrations-files');
   serverDb = records.db;
+  fileDb = files.db;
   const handle = createApp({
     sql: records.sql,
+    files: files.sql,
     preloginSecret: 'secret',
     allowedOrigins: [],
     minIterations: ITERATIONS,
@@ -245,6 +250,101 @@ describe('receiving', () => {
     ]);
     expect((await m.receive()).received).toBe(1);
     expect(await m.repos.settings.get('settings')).toBeUndefined();
+  });
+});
+
+describe('photos and originals', () => {
+  const photo = new Uint8Array([0xff, 0xd8, 1, 2, 3, 4, 0xff, 0xd9]);
+  const pdf = new TextEncoder().encode('%PDF-1.4 Luz da casa');
+
+  async function withFiles(ctx: Awaited<ReturnType<typeof owner>>) {
+    await ctx.repos.documents.put({ fileHash: 'hash-pdf', mime: 'application/pdf', bytes: pdf });
+    await ctx.repos.documents.put({ fileHash: 'hash-photo', mime: 'image/jpeg', bytes: photo });
+    await ctx.repos.invoices.put({
+      id: 'i1',
+      contractId: 'c1',
+      providerId: 'p1',
+      fileHash: 'hash-pdf',
+    } as never);
+    await ctx.repos.warranties.put({
+      id: 'w1',
+      product: 'Frigorífico',
+      photos: [{ fileHash: 'hash-photo', kind: 'item' }],
+    } as never);
+  }
+
+  const chunkIds = () =>
+    (
+      fileDb.prepare('SELECT DISTINCT file_id AS id FROM chunks ORDER BY file_id').all() as {
+        id: string;
+      }[]
+    ).map((row) => row.id);
+
+  it('the member fetches them when opened, sealed on the way; they go when unused', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: '', origin: 'https://app.test' });
+    const m = await member(link);
+    await approveAll(ctx);
+    await withFiles(ctx);
+    await pushShare(ctx);
+    // Named by the document's random id, never by the file's hash.
+    expect(chunkIds()).toHaveLength(2);
+    expect(chunkIds().every((id) => /^s-v1-[0-9a-f-]{36}$/.test(id))).toBe(true);
+    const stored = JSON.stringify(fileDb.prepare('SELECT data FROM chunks').all());
+    expect(stored).not.toContain(btoa('%PDF'));
+
+    await m.receive();
+    expect(await m.repos.documents.stateOf('hash-photo')).toBe('remote');
+    const open = (fileHash: string) =>
+      openSharedFile({ ...m, profile: m.profile, fileHash, api: shareApi });
+    expect(await open('hash-photo')).toBe(true);
+    expect((await m.repos.documents.getByFileHash('hash-photo'))?.bytes).toEqual(photo);
+    expect(await open('hash-pdf')).toBe(true);
+    expect(await m.repos.documents.getByFileHash('hash-pdf')).toMatchObject({
+      mime: 'application/pdf',
+      bytes: pdf,
+    });
+    expect(await open('hash-unknown')).toBe(false);
+
+    // Nothing to send again; a photo taken out of the item leaves the share.
+    expect((await pushShare(ctx)).sent).toBe(0);
+    await ctx.repos.warranties.put({ id: 'w1', product: 'Frigorífico', photos: [] } as never);
+    await pushShare(ctx);
+    expect(chunkIds()).toHaveLength(1);
+    await m.receive();
+    expect(await m.repos.documents.getByFileHash('hash-photo')).toBeUndefined();
+    expect(await m.repos.documents.getByFileHash('hash-pdf')).toBeDefined();
+
+    // Invoices no longer shared: their originals go too.
+    await setShareGroups(ctx.repos, { bills: false });
+    await pushShare(ctx);
+    expect(chunkIds()).toEqual([]);
+  });
+
+  it('after a key change the files are sent again; who joins later opens them', async () => {
+    const ctx = await owner();
+    const first = await createInvite({ ...ctx, name: 'Rita', origin: 'https://app.test' });
+    const leaving = await member(first.link, 'Rita');
+    await approveAll(ctx);
+    await withFiles(ctx);
+    await pushShare(ctx);
+    await revokeMember({ ...ctx, memberId: leaving.profile.shared!.memberId });
+    expect(chunkIds()).toHaveLength(2);
+    expect(chunkIds().every((id) => id.startsWith('s-v2-'))).toBe(true);
+
+    const second = await createInvite({ ...ctx, name: 'Ana', origin: 'https://app.test' });
+    const late = await member(second.link, 'Ana');
+    await approveAll(ctx);
+    await late.receive();
+    expect(
+      await openSharedFile({
+        ...late,
+        profile: late.profile,
+        fileHash: 'hash-photo',
+        api: shareApi,
+      }),
+    ).toBe(true);
+    expect((await late.repos.documents.getByFileHash('hash-photo'))?.bytes).toEqual(photo);
   });
 });
 

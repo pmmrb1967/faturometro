@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { GroupBlock, GroupControls, LimitedList } from '../../components/GroupBlock';
+import { useReadOnly } from '../share/read-only';
 import { useOpenGroups } from '../../components/group-state';
 import { billingFrequency, byGroup } from '../../domain/grouping';
 import { linesByInvoiceId, socialDiscountCents } from '../../domain/social-tariff';
@@ -21,6 +22,7 @@ const OPEN_GROUPS_KEY = 'faturometro.invoices.openGroups';
 
 export function InvoiceList() {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const groupsOpen = useOpenGroups(OPEN_GROUPS_KEY);
   const data = useLiveQuery(async () => {
     if (!session) return null;
@@ -81,7 +83,8 @@ export function InvoiceList() {
             state={data.originals.get(invoice.fileHash)!}
           />
         )}
-        {['local', 'uploaded'].includes(data.originals.get(invoice.fileHash) ?? '') &&
+        {!readOnly &&
+          ['local', 'uploaded'].includes(data.originals.get(invoice.fileHash) ?? '') &&
           shouldOffer({
             fileKind: 'pdf',
             hasText: true,
@@ -89,7 +92,7 @@ export function InvoiceList() {
             validation: invoice.validation,
           }) &&
           !reader && <ContributeFromOriginal fileHash={invoice.fileHash} />}
-        {reader && <ReparseButton invoice={invoice} parser={reader} />}
+        {!readOnly && reader && <ReparseButton invoice={invoice} parser={reader} />}
       </li>
     );
   };
