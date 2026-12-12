@@ -299,6 +299,7 @@ Interruptores no ecrã da partilha. Por omissão está tudo ligado, exceto os or
 4. Ecrãs: separador, filtros, formulário, detalhe, retirar; formulário do gasto e bloco em Faturas.
 5. Inventário do recheio (impressão e CSV).
 6. Demonstração, e2e, documentação (`PLAN.md`, decisões).
+7. Libertar o espaço das fotografias (e faturas) apagadas: apagar o ficheiro cifrado quando nenhum registo o usa, também no servidor, na nuvem e nos outros dispositivos (pedido a 2026-12-12; hoje só se tira a ligação).
 
 **Parte B**
 1. Servidor: migração, rotas, permissões e testes.

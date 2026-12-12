@@ -564,6 +564,7 @@ Escolhidas depois de comparar a app com os simuladores de energia (ERSE, DECO, S
 
 **Bens da casa e partilha familiar (aprovado a 2026-12-12)** — desenho em `docs/superpowers/specs/2026-12-12-household-items-and-family-sharing-design.md`
 - [ ] Bens da casa: as garantias passam a bens com garantia opcional, fotografias (reduzidas e sem GPS, com a data da fotografia), bens retirados e inventário do recheio para imprimir/PDF e CSV
+- [ ] Libertar o espaço do que se apaga: hoje apagar uma fotografia de um bem (ou uma fatura) só tira a ligação; o ficheiro cifrado fica em `documents` e, se sincronizado, continua no servidor (conta para a quota) ou na nuvem. Apagar também o ficheiro quando nenhum registo o usa: tombstone em `documents`, apagar no servidor (`/v1/files`) e na pasta da nuvem (`originais/`), e nos outros dispositivos
 - [ ] Partilha familiar só de consulta: canal próprio no servidor, cifrado com uma chave da partilha, independente da sincronização do dono; convite com aprovação e código de verificação; perfil só de leitura no dispositivo do familiar; retirar o acesso com troca de chave
 
 ## 14. Estrutura de pastas
