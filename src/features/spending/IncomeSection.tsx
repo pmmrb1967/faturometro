@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { GroupBlock } from '../../components/GroupBlock';
+import { useReadOnly } from '../share/read-only';
 import { INCOME_KINDS, incomeMonth } from '../../domain/income';
 import { addMonthsTo, expenseActive, expenseAmount } from '../../domain/month';
 import type { Income } from '../../domain/types';
@@ -33,6 +34,7 @@ export function IncomeSection({
   flat?: boolean;
 }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const [editing, setEditing] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const [shownMonth, setShownMonth] = useState(month);
@@ -65,7 +67,7 @@ export function IncomeSection({
     <section className="spending-income" aria-label={copy.title}>
       {editing === 'new' ? (
         <IncomeForm month={month} onDone={save} />
-      ) : (
+      ) : readOnly ? null : (
         <p>
           <button type="button" className="action-primary" onClick={() => setEditing('new')}>
             {copy.add}
@@ -156,8 +158,9 @@ function IncomeActions({
   onEdit: () => void;
 }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const [confirming, setConfirming] = useState(false);
-  if (!session) return null;
+  if (!session || readOnly) return null;
   const repos = session.repos;
   const name = nameOf(income);
 

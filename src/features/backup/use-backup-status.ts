@@ -9,7 +9,10 @@ export function useBackupStatus(): BackupStatus | null | undefined {
   const { session } = useSession();
   return useLiveQuery(async () => {
     // No reminder in the demonstration either: its data is thrown away.
-    if (!session || session.profile.sync || session.profile.demo) return null;
+    // Nor in a shared profile: the data is someone else's, kept by them.
+    if (!session || session.profile.sync || session.profile.demo || session.profile.shared) {
+      return null;
+    }
     const { repos } = session;
     const [settings, ...records] = await Promise.all([
       getSettings(repos),

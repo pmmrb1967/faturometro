@@ -1,5 +1,6 @@
 import { useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import { documentText, invoiceSource } from '../../ai/document';
+import { useReadOnly } from '../share/read-only';
 import type { InvoiceSource } from '../../ai/provider';
 import { monthOf } from '../../domain/month';
 import { productFromLines, storeFromText } from '../../domain/purchase-reading';
@@ -48,6 +49,7 @@ export function OneOffSection({
   children?: ReactNode;
 }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const [editing, setEditing] = useState<TransactionDraft | null>(null);
   /** The photo or PDF the purchase being added was read from. */
   const [readFile, setReadFile] = useState<ReadFile | null>(null);
@@ -183,40 +185,42 @@ export function OneOffSection({
 
   return (
     <>
-      <div className="month-actions">
-        <button type="button" className="action-primary" onClick={startNew}>
-          {copy.add}
-        </button>
-        <button type="button" className="action-secondary" disabled={reading} onClick={startScan}>
-          {copy.scan}
-        </button>
-        <button
-          type="button"
-          className="action-secondary"
-          disabled={reading}
-          onClick={() => {
-            setNotice(null);
-            fileInput.current?.click();
-          }}
-        >
-          {copy.pickFile}
-        </button>
-        <input
-          ref={photoInput}
-          type="file"
-          accept="image/*"
-          capture="environment"
-          hidden
-          onChange={(event) => void onFile(event, false)}
-        />
-        <input
-          ref={fileInput}
-          type="file"
-          accept="application/pdf,image/*"
-          hidden
-          onChange={(event) => void onFile(event, true)}
-        />
-      </div>
+      {!readOnly && (
+        <div className="month-actions">
+          <button type="button" className="action-primary" onClick={startNew}>
+            {copy.add}
+          </button>
+          <button type="button" className="action-secondary" disabled={reading} onClick={startScan}>
+            {copy.scan}
+          </button>
+          <button
+            type="button"
+            className="action-secondary"
+            disabled={reading}
+            onClick={() => {
+              setNotice(null);
+              fileInput.current?.click();
+            }}
+          >
+            {copy.pickFile}
+          </button>
+          <input
+            ref={photoInput}
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            onChange={(event) => void onFile(event, false)}
+          />
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/pdf,image/*"
+            hidden
+            onChange={(event) => void onFile(event, true)}
+          />
+        </div>
+      )}
       {scanning && (
         <LiveReceiptScanner
           onFound={(found) => {

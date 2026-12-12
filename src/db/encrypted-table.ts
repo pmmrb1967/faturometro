@@ -1,6 +1,7 @@
 import type { IndexableType, Table } from 'dexie';
 import type { SyncMeta } from '../domain/types';
 import { decryptJson, encryptJson } from '../lib/crypto';
+import { ReadOnlyError } from './read-only';
 import type { StoredRow } from './schema';
 
 type Indexable<T> = { [K in keyof T]: T[K] extends IndexableType | undefined ? K : never }[keyof T];
@@ -30,19 +31,28 @@ export class EncryptedTable<T extends SyncMeta> {
   private readonly table: Table<StoredRow, string>;
   private readonly key: CryptoKey;
   readonly indexed: readonly Exclude<keyof T, keyof SyncMeta>[];
+  /** A shared profile's table: only `overwrite` (receiving the share) writes. */
+  private readonly readOnly: boolean;
 
   constructor(
     table: Table<StoredRow, string>,
     key: CryptoKey,
     indexed: readonly Exclude<keyof T, keyof SyncMeta>[],
+    readOnly = false,
   ) {
     this.table = table;
     this.key = key;
     this.indexed = indexed;
+    this.readOnly = readOnly;
+  }
+
+  private guard(): void {
+    if (this.readOnly) throw new ReadOnlyError(this.table.name);
   }
 
   /** Inserts or replaces a record, stamping `updatedAt`. */
   async put(value: Omit<T, 'updatedAt'> & { updatedAt?: string }): Promise<T> {
+    this.guard();
     return this.write({ ...value, updatedAt: new Date().toISOString() } as T);
   }
 
@@ -80,6 +90,7 @@ export class EncryptedTable<T extends SyncMeta> {
 
   /** Decrypts a row sent by another device (same master key) and stores it as is. */
   async applyRemote(enc: StoredRow['enc']): Promise<void> {
+    this.guard();
     await this.write((await decryptJson(this.key, enc)) as T);
   }
 
@@ -96,6 +107,7 @@ export class EncryptedTable<T extends SyncMeta> {
    * unless this device has a newer version. Returns whether it was written.
    */
   async restore(record: T): Promise<boolean> {
+    this.guard();
     const local = await this.updatedAtOf(record.id);
     if (local !== undefined && local >= record.updatedAt) return false;
     await this.write(record);

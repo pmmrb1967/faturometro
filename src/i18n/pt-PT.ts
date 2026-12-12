@@ -1663,6 +1663,10 @@ export const t = {
     minutesAgo: (minutes: number) => (minutes === 1 ? 'há 1 minuto' : `há ${minutes} minutos`),
     at: (time: string) => `às ${time}`,
     loginTag: '(só consulta)',
+    settingsIntro: [
+      'Este perfil mostra os dados que alguém da tua casa partilhou contigo, só para consulta: não podes alterar nada, e os dados chegam sozinhos quando ele os muda.',
+      'A palavra-passe abaixo é só deste perfil, neste dispositivo. Se a esqueceres, pede um convite novo a quem partilhou.',
+    ],
     errors: {
       name_taken: 'Já há um perfil com este nome neste dispositivo. Escolhe outro.',
       invalid_name: 'Escreve um nome (sem @, até 60 carateres).',
@@ -2246,6 +2250,7 @@ export const t = {
       billing: 'Faturação',
       power: 'Potência contratada',
       cycle: 'Ciclo horário',
+      loyaltyEnd: 'Fim da fidelização',
       socialTariff: 'Tarifa social',
       socialActive: (discount: string) => `Sim (desconto de ${discount} na última fatura)`,
       socialLost: 'Não aparece na última fatura',

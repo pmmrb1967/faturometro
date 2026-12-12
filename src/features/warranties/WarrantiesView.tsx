@@ -1,5 +1,6 @@
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useReadOnly } from '../share/read-only';
 import { Field, SelectField } from '../../components/Field';
 import type { DocumentSyncState } from '../../db/schema';
 import {
@@ -62,6 +63,7 @@ function storedFilter(): ItemFilter {
 /** The tab "Bens e garantias" of Contratos: the household items, their warranties and invoices. */
 export function WarrantiesView() {
   const data = useWarranties();
+  const readOnly = useReadOnly();
   const [filter, setFilter] = useState<ItemFilter>(storedFilter);
   const [editing, setEditing] = useState<string | null>(null);
   const [notice, setNotice] = useState(false);
@@ -104,16 +106,18 @@ export function WarrantiesView() {
         <ItemForm rooms={rooms} onDone={done} />
       ) : (
         <div className="month-actions">
-          <button
-            type="button"
-            className="action-primary"
-            onClick={() => {
-              setNotice(false);
-              setEditing('new');
-            }}
-          >
-            {copy.add}
-          </button>
+          {!readOnly && (
+            <button
+              type="button"
+              className="action-primary"
+              onClick={() => {
+                setNotice(false);
+                setEditing('new');
+              }}
+            >
+              {copy.add}
+            </button>
+          )}
           {items.length > 0 && (
             <Link className="action-secondary" to="/app/contratos/inventario">
               {t.inventory.open}
@@ -188,6 +192,7 @@ function ItemCard({
   onEdit: () => void;
 }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const [mode, setMode] = useState<CardMode>('view');
   if (!session) return null;
   const repos = session.repos;
@@ -196,7 +201,9 @@ function ItemCard({
   const cardState = item.retiredOn ? 'retired' : (status?.state ?? 'none');
 
   let actions: ReactNode;
-  if (mode === 'confirmRemove') {
+  if (readOnly) {
+    actions = null;
+  } else if (mode === 'confirmRemove') {
     actions = (
       <div className="month-confirm" role="alert">
         <p>{copy.confirmRemove(item.product)}</p>
@@ -263,7 +270,8 @@ function ItemCard({
         {meta && <span className="meta">{meta}</span>}
       </div>
       <span className="list-badge warranty-badge">{copy.states[cardState]}</span>
-      <ItemPhotos item={item} />
+      {/* Photos are not shared (yet): only the owner has them. */}
+      {!readOnly && <ItemPhotos item={item} />}
       {item.retiredOn ? (
         <p className="warranty-when">
           {copy.retiredOn(

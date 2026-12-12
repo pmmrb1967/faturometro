@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Field } from '../../components/Field';
+import { useReadOnly } from '../share/read-only';
 import {
   compareProposal,
   coverageSummary,
@@ -187,11 +188,13 @@ function ProposalForm({
 /** Insurance contract with coverages: proposals from other insurers, and a summary to copy. */
 export function ProposalsSection({ contract }: { contract: Contract }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const [adding, setAdding] = useState(false);
   const [copied, setCopied] = useState(false);
   const insurance = contract.insurance;
   if (!session || !insurance?.coverages?.length) return null;
   const proposals = insurance.proposals ?? [];
+  if (readOnly && proposals.length === 0) return null;
 
   async function saveProposals(next: InsuranceProposal[]) {
     if (!session) return;
@@ -276,15 +279,17 @@ export function ProposalsSection({ contract }: { contract: Contract }) {
                 </tbody>
               </table>
             </div>
-            <button
-              type="button"
-              className="action-secondary danger"
-              onClick={() =>
-                void saveProposals(proposals.filter((other) => other.id !== proposal.id))
-              }
-            >
-              {copy.remove}
-            </button>
+            {!readOnly && (
+              <button
+                type="button"
+                className="action-secondary danger"
+                onClick={() =>
+                  void saveProposals(proposals.filter((other) => other.id !== proposal.id))
+                }
+              >
+                {copy.remove}
+              </button>
+            )}
           </article>
         );
       })}
@@ -298,9 +303,11 @@ export function ProposalsSection({ contract }: { contract: Contract }) {
           }}
         />
       ) : (
-        <button type="button" className="action-primary" onClick={() => setAdding(true)}>
-          {copy.add}
-        </button>
+        !readOnly && (
+          <button type="button" className="action-primary" onClick={() => setAdding(true)}>
+            {copy.add}
+          </button>
+        )
       )}
       <p className="muted">{copy.note}</p>
     </section>

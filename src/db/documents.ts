@@ -6,6 +6,7 @@ import {
   encryptJson,
   type EncryptedBlob,
 } from '../lib/crypto';
+import { ReadOnlyError } from './read-only';
 import type { DocumentSyncState, StoredDocumentRow } from './schema';
 
 export interface DocumentFile {
@@ -46,14 +47,22 @@ export class DocumentStore {
   readonly indexed = ['fileHash', 'syncState'] as const;
   private readonly table: Table<StoredDocumentRow, string>;
   private readonly key: CryptoKey;
+  /** A shared profile: no file is kept or deleted here by the person. */
+  private readonly readOnly: boolean;
 
-  constructor(table: Table<StoredDocumentRow, string>, key: CryptoKey) {
+  constructor(table: Table<StoredDocumentRow, string>, key: CryptoKey, readOnly = false) {
     this.table = table;
     this.key = key;
+    this.readOnly = readOnly;
+  }
+
+  private guard(): void {
+    if (this.readOnly) throw new ReadOnlyError('documents');
   }
 
   /** Stores the file unless it is already there; returns its id. */
   async put(file: DocumentFile): Promise<string> {
+    this.guard();
     const existing = await this.table.where('fileHash').equals(file.fileHash).first();
     if (existing && !existing.deletedAt) return existing.id;
     // Kept again after it was deleted: a new document (new id), so the devices that
@@ -89,6 +98,7 @@ export class DocumentStore {
    * left as it is, so other devices see no change to it.
    */
   async attach(fileHash: string, file: Omit<DocumentFile, 'fileHash'>): Promise<boolean> {
+    this.guard();
     const row = await this.table.where('fileHash').equals(fileHash).first();
     if (!row) {
       await this.put({ ...file, fileHash });
@@ -130,6 +140,7 @@ export class DocumentStore {
    * to be told to the server or the cloud. Returns whether there was one.
    */
   async markDeleted(fileHash: string): Promise<boolean> {
+    this.guard();
     const row = await this.table.where('fileHash').equals(fileHash).first();
     if (!row || row.deletedAt) return false;
     const now = new Date().toISOString();

@@ -1,5 +1,6 @@
 import { FeedbackLinks } from '../../components/FeedbackLinks';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { useReadOnly } from '../share/read-only';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { Field } from '../../components/Field';
@@ -64,6 +65,20 @@ const BLOCK_IDS = [
 ] as const;
 
 export function SettingsPage() {
+  const readOnly = useReadOnly();
+  if (readOnly) {
+    // Someone else's data: only this profile's own password, and the app.
+    return (
+      <>
+        <h1>{t.settings.title}</h1>
+        <SettingsBlocks ids={BLOCK_IDS}>
+          <AccountSection />
+          <AppSection />
+          <FeedbackSection />
+        </SettingsBlocks>
+      </>
+    );
+  }
   return (
     <>
       <h1>{t.settings.title}</h1>
@@ -542,7 +557,15 @@ function AccountSection() {
 
   return (
     <SettingsBlock id="conta" title={accountCopy.title} status={session.profile.email}>
-      <p className="muted">{accountCopy.signedInAs(session.profile.email)}</p>
+      {session.profile.shared ? (
+        t.sharedProfile.settingsIntro.map((paragraph) => (
+          <p key={paragraph} className="muted">
+            {paragraph}
+          </p>
+        ))
+      ) : (
+        <p className="muted">{accountCopy.signedInAs(session.profile.email)}</p>
+      )}
       {isAdmin(session.profile) && <p className="muted">{accountCopy.admin}</p>}
       <h3>{accountCopy.changePassword}</h3>
       {session.profile.sync && <p className="muted">{accountCopy.syncNote}</p>}

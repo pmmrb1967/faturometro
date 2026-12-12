@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useRef, useState, type ChangeEvent } from 'react';
+import { useReadOnly } from '../share/read-only';
 import {
   buildProfile,
   PROFILE_MIN_DAYS,
@@ -29,6 +30,7 @@ function errorText(error: EredesError, row = 0): string {
  */
 export function EredesSection({ contract }: { contract: Contract }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; problem: boolean } | null>(null);
@@ -38,6 +40,8 @@ export function EredesSection({ contract }: { contract: Contract }) {
     return profiles.find((item) => sameSupplyPoint(item.supplyPointId, contract.supplyPointId));
   }, [session, contract.supplyPointId]);
   if (!session) return null;
+  // Read only: what was imported, if anything; no import.
+  if (readOnly && !profile) return null;
   const { repos } = session;
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
@@ -122,35 +126,39 @@ export function EredesSection({ contract }: { contract: Contract }) {
           </ol>
         </>
       )}
-      <p className="muted">{profile ? copy.replaceHint : copy.privacy}</p>
+      {!readOnly && (
+        <>
+          <p className="muted">{profile ? copy.replaceHint : copy.privacy}</p>
 
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-        hidden
-        onChange={(event) => void importFile(event)}
-      />
-      <div className="ingest-actions">
-        <button
-          type="button"
-          className={profile ? 'action-secondary' : 'action-primary'}
-          disabled={busy}
-          onClick={() => fileInput.current?.click()}
-        >
-          {profile ? copy.chooseAgain : copy.choose}
-        </button>
-        {profile && (
-          <button
-            type="button"
-            className="action-secondary"
-            disabled={busy}
-            onClick={() => void remove()}
-          >
-            {copy.remove}
-          </button>
-        )}
-      </div>
+          <input
+            ref={fileInput}
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            hidden
+            onChange={(event) => void importFile(event)}
+          />
+          <div className="ingest-actions">
+            <button
+              type="button"
+              className={profile ? 'action-secondary' : 'action-primary'}
+              disabled={busy}
+              onClick={() => fileInput.current?.click()}
+            >
+              {profile ? copy.chooseAgain : copy.choose}
+            </button>
+            {profile && (
+              <button
+                type="button"
+                className="action-secondary"
+                disabled={busy}
+                onClick={() => void remove()}
+              >
+                {copy.remove}
+              </button>
+            )}
+          </div>
+        </>
+      )}
       {message && (
         <p className={message.problem ? 'ingest-problem' : 'doc-saved'} role="status">
           {message.text}

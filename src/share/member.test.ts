@@ -4,6 +4,7 @@ import { createApp } from '../../server/src/app';
 import { memorySql } from '../../server/test/sqlite';
 import { profilesDb } from '../db/profiles';
 import { createRepositories } from '../db/repositories';
+import { ReadOnlyError } from '../db/read-only';
 import { ProfileDb } from '../db/schema';
 import { createAccount, unlockAccount } from '../features/auth/accounts';
 import { getSettings } from '../features/settings/settings';
@@ -73,7 +74,10 @@ async function member(link: string, name = 'Casa da família') {
     api: shareApi,
     iterations: ITERATIONS,
   });
-  const repos = createRepositories(new ProfileDb(joined.profile.id), joined.masterKey);
+  // As the app opens it: read only.
+  const repos = createRepositories(new ProfileDb(joined.profile.id), joined.masterKey, {
+    readOnly: true,
+  });
   const state = { ...joined, repos };
   return {
     ...state,
@@ -171,6 +175,19 @@ describe('receiving', () => {
     expect((await m.receive()).received).toBe(2);
     expect(await m.repos.contracts.get('c1')).toMatchObject({ label: 'Luz nova' });
     expect(await m.repos.contracts.get('c2')).toBeUndefined();
+    // Nothing can be changed here: only receiving writes.
+    await expect(m.repos.contracts.put(contract('c1', 'Mudado aqui'))).rejects.toBeInstanceOf(
+      ReadOnlyError,
+    );
+    await expect(m.repos.contracts.remove('c1')).rejects.toBeInstanceOf(ReadOnlyError);
+    await expect(
+      m.repos.documents.put({ fileHash: 'h', mime: 'application/pdf', bytes: new Uint8Array([1]) }),
+    ).rejects.toBeInstanceOf(ReadOnlyError);
+    await expect(m.repos.settings.put({ id: 'settings' } as never)).rejects.toBeInstanceOf(
+      ReadOnlyError,
+    );
+    // Alerts are worked out on this device.
+    await m.repos.alerts.put({ id: 'a1', kind: 'price_increase' } as never);
     // Kept encrypted with the member's own key, like any profile.
     const stored = JSON.stringify(await new ProfileDb(m.profile.id).contracts.toArray());
     expect(stored).not.toContain('Luz nova');

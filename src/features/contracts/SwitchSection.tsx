@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
+import { useReadOnly } from '../share/read-only';
 import { Link } from 'react-router';
 import { Field, SelectField } from '../../components/Field';
 import type { Contract } from '../../domain/types';
@@ -20,6 +21,7 @@ const NOT_YET = '';
  */
 export function SwitchSection({ contract }: { contract: Contract }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const [open, setOpen] = useState(false);
   const data = useLiveQuery(async () => {
     if (!session) return null;
@@ -111,11 +113,13 @@ export function SwitchSection({ contract }: { contract: Contract }) {
           ) : (
             <p className="muted">{copy.waiting}</p>
           )}
-          <div className="ingest-actions">
-            <button type="button" className="action-secondary" onClick={() => void reactivate()}>
-              {copy.reactivate}
-            </button>
-          </div>
+          {!readOnly && (
+            <div className="ingest-actions">
+              <button type="button" className="action-secondary" onClick={() => void reactivate()}>
+                {copy.reactivate}
+              </button>
+            </div>
+          )}
         </section>
       ) : open ? (
         <SwitchForm
@@ -124,7 +128,8 @@ export function SwitchSection({ contract }: { contract: Contract }) {
           onCancel={() => setOpen(false)}
         />
       ) : (
-        contract.active && (
+        contract.active &&
+        !readOnly && (
           <div className="ingest-actions switch-start">
             <button type="button" className="action-secondary" onClick={() => setOpen(true)}>
               {copy.start}

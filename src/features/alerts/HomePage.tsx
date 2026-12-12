@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect } from 'react';
+import { useReadOnly } from '../share/read-only';
 import { Link } from 'react-router';
 import comEscolhaData from '../../data/comescolha.json';
 import { checkIsStale, comEscolhaConfigSchema } from '../../domain/comescolha';
@@ -47,12 +48,14 @@ export function HomePage() {
 
   const backup = useBackupStatus();
   const autoBackup = useAutoBackupState();
+  const readOnly = useReadOnly();
 
   if (!session) return null;
   const backupDue = backup?.kind === 'never' || backup?.kind === 'overdue';
   const autoOutcome = autoBackup.outcome;
-  const autoProblem =
-    autoOutcome?.kind === 'needs_permission'
+  const autoProblem = readOnly
+    ? null
+    : autoOutcome?.kind === 'needs_permission'
       ? t.alerts.backup.autoWaiting
       : autoOutcome?.kind === 'error'
         ? t.alerts.backup.autoFailed(t.backup.auto.errors[autoOutcome.code])
@@ -139,6 +142,7 @@ export function HomePage() {
             <button
               type="button"
               className="alert-dismiss"
+              // Alerts are worked out on this device: dismissing one is allowed here too.
               onClick={() => void dismissAlert(session.repos, alert.id)}
             >
               {t.alerts.dismiss}

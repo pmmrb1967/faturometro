@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Field } from '../../components/Field';
+import { useReadOnly } from '../share/read-only';
 import comEscolhaData from '../../data/comescolha.json';
 import { comEscolhaConfigSchema, comEscolhaUrl, monthlyAverage } from '../../domain/comescolha';
 import {
@@ -27,6 +28,7 @@ export function TelecomCompare({
   onSaveServices: (services: TelecomService[]) => Promise<void>;
 }) {
   const stored = contract.telecom;
+  const readOnly = useReadOnly();
   const [services, setServices] = useState<TelecomService[]>(stored?.services ?? []);
   const [saved, setSaved] = useState(false);
   const [postal, setPostal] = useState('');
@@ -71,7 +73,7 @@ export function TelecomCompare({
         ))}
       </fieldset>
       {unconfirmed && !changed && <p className="field-hint">{copy.fromInvoice}</p>}
-      {(changed || unconfirmed) && services.length > 0 && (
+      {!readOnly && (changed || unconfirmed) && services.length > 0 && (
         <button
           type="button"
           className="action-secondary"

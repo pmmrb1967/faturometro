@@ -45,7 +45,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       return {
         profile: account.profile,
         db,
-        repos: createRepositories(db, account.masterKey),
+        // Someone else's data, shared with this device: read only.
+        repos: createRepositories(db, account.masterKey, {
+          readOnly: Boolean(account.profile.shared),
+        }),
         masterKey: account.masterKey,
       };
     });

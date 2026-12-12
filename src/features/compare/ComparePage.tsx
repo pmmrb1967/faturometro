@@ -266,7 +266,8 @@ export function ComparePage() {
   }
 
   async function saveGas(gasDetails: NonNullable<Contract['gas']>) {
-    if (!session || !gas) return;
+    // A shared profile compares with what it has; it keeps no changes.
+    if (!session || !gas || session.profile.shared) return;
     await session.repos.contracts.put({ ...gas.contract, gas: gasDetails });
   }
 

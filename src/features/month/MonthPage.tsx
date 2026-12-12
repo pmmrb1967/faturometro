@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState, type FormEvent } from 'react';
+import { useReadOnly } from '../share/read-only';
 import { Link } from 'react-router';
 import { Field, SelectField } from '../../components/Field';
 import { GroupBlock } from '../../components/GroupBlock';
@@ -66,7 +67,6 @@ const LIST = 'list';
 const copy = t.month;
 
 type SavedExpense = Omit<RecurringExpense, 'updatedAt'>;
-
 
 /** A link can ask for a tab (alerts open "Despesas"); otherwise, the last one on this device. */
 function firstTab(): Tab {
@@ -168,6 +168,7 @@ function isInvoice(item: MonthItem): boolean {
  */
 function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: string) => void }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   // Expense being changed, in its line of the month or in the expenses block.
   const [editing, setEditing] = useState<{ id: string; place: 'line' | 'section' } | null>(null);
   const groups = useOpenGroups(OPEN_GROUPS_KEY, (group) => group === LIST);
@@ -575,7 +576,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
       >
         {editing?.id === 'new' ? (
           <ExpenseForm month={month} onDone={saveExpense} />
-        ) : (
+        ) : readOnly ? null : (
           <p>
             <button
               type="button"
@@ -702,10 +703,12 @@ function PaidCheck({
   name: string;
   onPaid: (paid: boolean) => void;
 }) {
+  const readOnly = useReadOnly();
   return (
     <label className="month-check">
       <input
         type="checkbox"
+        disabled={readOnly}
         checked={item.paidOn !== undefined}
         aria-label={copy.paidLabel(name)}
         onChange={(event) => onPaid(event.target.checked)}
@@ -732,6 +735,7 @@ function TransactionLine({
   onMonth: (month: string) => void;
 }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const custom = useCustomCategories() ?? [];
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
@@ -775,7 +779,7 @@ function TransactionLine({
           .join(' · ')}
       </span>
       <KindTag kind="oneOff" label={oneOff ? copy.oneOff.oneOffTag : copy.oneOff.purchaseTag} />
-      {confirming ? (
+      {readOnly ? null : confirming ? (
         <div className="month-confirm" role="alert">
           <p>{copy.oneOff.confirmRemove(name)}</p>
           <div className="month-actions">
@@ -822,8 +826,9 @@ function ExpenseActions({
   onEdit: () => void;
 }) {
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const [confirming, setConfirming] = useState(false);
-  if (!session) return null;
+  if (!session || readOnly) return null;
   const repos = session.repos;
 
   async function remove() {

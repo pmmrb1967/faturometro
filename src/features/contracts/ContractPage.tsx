@@ -1,5 +1,6 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useState, type FormEvent } from 'react';
+import { useReadOnly } from '../share/read-only';
 import { Link, useParams } from 'react-router';
 import { BarChart, type Bar } from '../../components/BarChart';
 import { Field } from '../../components/Field';
@@ -34,6 +35,7 @@ const euros = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
 export function ContractPage() {
   const { id = '' } = useParams();
   const { session } = useSession();
+  const readOnly = useReadOnly();
   const data = useLiveQuery(async () => {
     if (!session) return null;
     const contract = await session.repos.contracts.get(id);
@@ -112,6 +114,11 @@ export function ContractPage() {
         ? `${contract.electricity.powerKva.toString().replace('.', ',')} kVA`
         : undefined,
     ],
+    // Changed with a form below, which a shared profile does not have.
+    [
+      copy.facts.loyaltyEnd,
+      readOnly && contract.loyaltyEndDate ? formatIsoDate(contract.loyaltyEndDate) : undefined,
+    ],
     [copy.facts.cycle, contract.electricity ? copy.cycles[contract.electricity.cycle] : undefined],
     [
       copy.facts.socialTariff,
@@ -146,7 +153,7 @@ export function ContractPage() {
 
       <SwitchSection contract={contract} />
 
-      {contract.active && contract.sector !== 'insurance' && (
+      {!readOnly && contract.active && contract.sector !== 'insurance' && (
         <LoyaltyForm
           key={`loyalty-${contract.id}`}
           initial={contract.loyaltyEndDate ?? ''}
@@ -160,7 +167,7 @@ export function ContractPage() {
         />
       )}
 
-      {contract.active && !invoices.some((invoice) => invoice.directDebitDate) && (
+      {!readOnly && contract.active && !invoices.some((invoice) => invoice.directDebitDate) && (
         <label className="direct-debit-check">
           <input
             type="checkbox"
@@ -180,24 +187,26 @@ export function ContractPage() {
         </label>
       )}
 
-      <div className="contract-category">
-        <CategorySelect
-          id={`contract-category-${contract.id}`}
-          label={t.categories.contract.label}
-          value={contract.category}
-          emptyLabel={t.categories.contract.fromSector(
-            categoryName(contractCategory({ sector: contract.sector }), []),
-          )}
-          onChange={async (category) => {
-            const next = { ...contract };
-            if (category) next.category = category;
-            else delete next.category;
-            await session.repos.contracts.put(next);
-          }}
-        />
-      </div>
+      {!readOnly && (
+        <div className="contract-category">
+          <CategorySelect
+            id={`contract-category-${contract.id}`}
+            label={t.categories.contract.label}
+            value={contract.category}
+            emptyLabel={t.categories.contract.fromSector(
+              categoryName(contractCategory({ sector: contract.sector }), []),
+            )}
+            onChange={async (category) => {
+              const next = { ...contract };
+              if (category) next.category = category;
+              else delete next.category;
+              await session.repos.contracts.put(next);
+            }}
+          />
+        </div>
+      )}
 
-      {contract.active && MONTHLY_PRICE_SECTORS.includes(contract.sector) && (
+      {!readOnly && contract.active && MONTHLY_PRICE_SECTORS.includes(contract.sector) && (
         <MonthlyPriceForm
           key={`monthly-${contract.id}`}
           initial={contract.monthlyPriceCents}
@@ -276,7 +285,7 @@ export function ContractPage() {
       </ul>
 
       <LettersSection contract={contract} />
-      {invoices.length > 0 && <ContractAssistant contract={contract} />}
+      {!readOnly && invoices.length > 0 && <ContractAssistant contract={contract} />}
     </>
   );
 }
