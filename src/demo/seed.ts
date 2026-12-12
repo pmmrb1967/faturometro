@@ -30,6 +30,7 @@ import { repsolParser } from '../parsers/repsol';
 import type { Parser, ExtractedLine, ExtractedReading } from '../parsers/types';
 import { viaVerdeParser } from '../parsers/via-verde';
 import { demoPdf } from './demo-pdf';
+import { demoFridgePhoto, demoLabelPhoto } from './demo-photo';
 
 /** Months of history before the current one. */
 export const DEMO_MONTHS = 13;
@@ -722,6 +723,8 @@ async function seedWarranties(
   await ctx.repos.warranties.put({
     id: crypto.randomUUID(),
     product: 'Máquina de lavar roupa',
+    category: 'large_appliance',
+    room: 'Lavandaria',
     seller: 'Loja de eletrodomésticos',
     purchaseDate: washerDate,
     deliveryDate: addDays(washerDate, 3),
@@ -737,6 +740,8 @@ async function seedWarranties(
   await ctx.repos.warranties.put({
     id: crypto.randomUUID(),
     product: 'Aspirador',
+    category: 'small_appliance',
+    room: 'Arrumos',
     purchaseDate: vacuumDelivery,
     deliveryDate: vacuumDelivery,
     months: WARRANTY_MONTHS.new,
@@ -749,12 +754,64 @@ async function seedWarranties(
   await ctx.repos.warranties.put({
     id: crypto.randomUUID(),
     product: 'Computador portátil',
+    category: 'computing',
+    room: 'Escritório',
     seller: 'Loja de informática',
     purchaseDate: laptopDelivery,
     deliveryDate: laptopDelivery,
     months: WARRANTY_MONTHS.new,
     priceCents: 89_900,
     notes: 'Bateria a perder autonomia: ver antes do fim da garantia.',
+    createdAt,
+  });
+
+  // Out of warranty for years, kept for the home insurance, with its photos.
+  const fridgeModel = 'EX-300';
+  const fridgeSerial = 'EX0000000001';
+  const photos = [
+    { kind: 'item' as const, bytes: demoFridgePhoto() },
+    { kind: 'label' as const, bytes: demoLabelPhoto(fridgeModel, fridgeSerial) },
+  ];
+  const fridgePhotos = [];
+  for (const photo of photos) {
+    const photoHash = await sha256Hex(photo.bytes);
+    await ctx.repos.documents.put({
+      fileHash: photoHash,
+      mime: 'image/svg+xml',
+      bytes: photo.bytes,
+    });
+    fridgePhotos.push({
+      fileHash: photoHash,
+      kind: photo.kind,
+      takenAt: `${monthsAgo(2, 10)}T10:30:00`,
+      takenAtSource: 'exif' as const,
+    });
+  }
+  await ctx.repos.warranties.put({
+    id: crypto.randomUUID(),
+    product: 'Frigorífico',
+    category: 'large_appliance',
+    brand: 'Marca de exemplo',
+    model: fridgeModel,
+    serialNumber: fridgeSerial,
+    room: 'Cozinha',
+    purchaseDate: addMonthsToDate(ctx.today, -62),
+    priceCents: 69_900,
+    currentValueCents: 25_000,
+    photos: fridgePhotos,
+    createdAt,
+  });
+
+  // No longer in use: retired, out of the alerts and of the inventory by default.
+  await ctx.repos.warranties.put({
+    id: crypto.randomUUID(),
+    product: 'Micro-ondas',
+    category: 'small_appliance',
+    room: 'Cozinha',
+    purchaseDate: addMonthsToDate(ctx.today, -75),
+    priceCents: 8_999,
+    retiredOn: monthsAgo(1, 5),
+    retiredReason: 'broken',
     createdAt,
   });
 }

@@ -114,14 +114,20 @@ describe.each(['2026-11-28', '2027-03-02'])('the demonstration on %s', (today) =
     expect(transactions.every((item) => item.toPay || item.date <= today)).toBe(true);
 
     const warranties = await repos.warranties.list();
-    expect(warranties
+    expect(
+      warranties
         .filter(hasWarranty)
         .map((warranty) => warrantyStatus(warranty, today).state)
-        .sort()).toEqual([
-      'active',
-      'active',
-      'ending',
-    ]);
+        .sort(),
+    ).toEqual(['active', 'active', 'ending']);
+    // Household items without a warranty: one with photos, one retired.
+    const fridge = warranties.find((item) => item.product === 'Frigorífico')!;
+    expect(hasWarranty(fridge)).toBe(false);
+    expect(fridge.photos?.map((photo) => photo.kind)).toEqual(['item', 'label']);
+    const drawing = await repos.documents.getByFileHash(fridge.photos![0]!.fileHash);
+    expect(new TextDecoder().decode(drawing?.bytes.slice(0, 4))).toBe('<svg');
+    expect(warranties.find((item) => item.product === 'Micro-ondas')?.retiredOn).toBeDefined();
+
     const withFile = warranties.find((warranty) => warranty.fileHash)!;
     const file = await repos.documents.getByFileHash(withFile.fileHash!);
     expect(new TextDecoder().decode(file?.bytes.slice(0, 5))).toBe('%PDF-');
