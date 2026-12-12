@@ -65,7 +65,7 @@ describe('the share protocol, end to end', () => {
     const memberPublic = await exportPublicKey(memberKeys.publicKey);
     const joined = await shares.join(invite.code, memberPublic);
     const codeOnMember = await verificationCode(memberPublic);
-    expect(await shares.me(joined.readToken)).toEqual({ status: 'pending', keyVersion: 1 });
+    expect(await shares.me(joined.readToken)).toMatchObject({ status: 'pending', keyVersion: 1 });
 
     // Owner: the request shows the same code; approved, the key is wrapped for that member.
     const { members } = await shares.members(owner);

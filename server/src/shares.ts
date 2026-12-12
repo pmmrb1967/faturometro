@@ -18,7 +18,7 @@
  *   DELETE /v1/shares/files/:id                      → 204
  * Family member (no account; the read token from joining):
  *   POST   /v1/shares/join     {code, publicKey}     → {memberId, readToken}
- *   GET    /v1/shares/me                             → {status, keyVersion, wrappedKey?, wrappedVersion?}
+ *   GET    /v1/shares/me                             → {status, shareId, keyVersion, wrappedKey?, wrappedVersion?}
  *   GET    /v1/shares/pull?since=N                   → {records, latest, more}; 403 unless active
  *   GET    /v1/shares/files/:id/:n                   → text body, header X-Chunks
  *
@@ -481,6 +481,7 @@ export function createShares(deps: ShareDeps) {
       const row = await member(request);
       return json({
         status: row.status,
+        shareId: row.share_id,
         keyVersion: row.key_version,
         ...(row.status === 'active' && row.wrapped_key
           ? {

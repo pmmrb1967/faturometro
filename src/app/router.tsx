@@ -9,6 +9,9 @@ import { lazyPage } from './lazy-page';
 import { SECTIONS, type SectionId } from './sections';
 
 // The landing and privacy pages load at once; everything else in its own files.
+const JoinSharePage = lazyPage(() =>
+  import('../features/share/JoinSharePage').then((m) => m.JoinSharePage),
+);
 const LoginPage = lazyPage(() => import('../features/auth/LoginPage').then((m) => m.LoginPage));
 const RecoverPage = lazyPage(() =>
   import('../features/auth/RecoverPage').then((m) => m.RecoverPage),
@@ -65,6 +68,8 @@ export const router = createBrowserRouter([
   { path: '/entrar', element: standalone(<LoginPage />) },
   { path: '/recuperar', element: standalone(<RecoverPage />) },
   { path: '/entrar-sincronizado', element: standalone(<ConnectPage />) },
+  // A family member opens an invite without a session: the code is in the link's #.
+  { path: '/app/partilha', element: standalone(<JoinSharePage />) },
   {
     path: '/app',
     element: (

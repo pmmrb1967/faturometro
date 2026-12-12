@@ -106,3 +106,23 @@
   overflow-wrap: anywhere;
   font-size: 0.85rem;
 }
+
+/* The strip on top of a shared (read-only) profile. */
+.shared-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 16px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.shared-banner-attention {
+  background: var(--tint);
+  border: 1px solid var(--border-strong);
+}

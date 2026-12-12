@@ -115,3 +115,10 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* The family member's invite page (src/features/share/JoinSharePage.tsx). */
+.auth-facts {
+  margin: 0 0 20px;
+  padding-left: 1.2em;
+  color: var(--muted);
+}

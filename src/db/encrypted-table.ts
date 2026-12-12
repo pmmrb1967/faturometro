@@ -84,6 +84,14 @@ export class EncryptedTable<T extends SyncMeta> {
   }
 
   /**
+   * Writes a record exactly as given (its `updatedAt` too), whatever is stored: a family
+   * share applies the server's state, already decided by the owner's devices.
+   */
+  async overwrite(record: T): Promise<void> {
+    await this.write(record);
+  }
+
+  /**
    * Restores a record from a backup as it was (keeping its `updatedAt`),
    * unless this device has a newer version. Returns whether it was written.
    */

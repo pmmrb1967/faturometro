@@ -1635,6 +1635,44 @@ export const t = {
       unexpected: 'Não foi possível. Tenta de novo.',
     },
   },
+  sharedProfile: {
+    joinTitle: 'Ver os dados partilhados contigo',
+    joinIntro:
+      'Alguém da tua casa convidou-te para veres as faturas, gastos e bens dele no Faturómetro, só para consulta. Os dados ficam num perfil à parte neste dispositivo, protegido por uma palavra-passe tua.',
+    joinFacts: [
+      'Podes ver tudo o que for partilhado contigo, mas não alterar nada.',
+      'Os dados chegam cifrados: o servidor do Faturómetro não os consegue ler.',
+      'Não precisas de conta. Esta palavra-passe é só deste perfil, neste dispositivo.',
+    ],
+    name: 'Nome deste perfil',
+    nameHint: 'Por exemplo, “Casa da família Silva”. Escreves este nome para entrar.',
+    password: 'Palavra-passe para este perfil',
+    join: 'Pedir acesso',
+    joining: 'A pedir…',
+    noInvite:
+      'Esta ligação não tem um convite válido. Pede a quem te convidou que crie um novo em Definições → Partilhar com a família.',
+    openApp: 'Abrir o Faturómetro',
+    pending: (code: string) =>
+      `À espera que quem te convidou aprove. Mostra-lhe este código, que tem de ser igual ao do ecrã dele: ${code}`,
+    active: (when: string) => `Só consulta · dados partilhados contigo · atualizados ${when}`,
+    neverReceived: 'Só consulta · à espera dos primeiros dados',
+    revoked:
+      'Deixaste de ter acesso a estes dados. O que já tinhas recebido continua neste dispositivo.',
+    receiving: 'A atualizar…',
+    justNow: 'agora mesmo',
+    minutesAgo: (minutes: number) => (minutes === 1 ? 'há 1 minuto' : `há ${minutes} minutos`),
+    at: (time: string) => `às ${time}`,
+    loginTag: '(só consulta)',
+    errors: {
+      name_taken: 'Já há um perfil com este nome neste dispositivo. Escolhe outro.',
+      invalid_name: 'Escreve um nome (sem @, até 60 carateres).',
+      invalid_invite:
+        'Este convite já foi usado ou expirou. Pede a quem te convidou que crie um novo.',
+      full: 'Esta partilha já tem o número máximo de pessoas.',
+      offline: 'Sem ligação à internet. Tenta de novo quando tiveres rede.',
+      unexpected: 'Não foi possível. Tenta de novo.',
+    },
+  },
   adminStats: {
     title: 'Utilização do servidor (administrador)',
     intro:

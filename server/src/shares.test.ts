@@ -122,6 +122,7 @@ describe('invites and approval', () => {
 
     expect((await call('GET', '/v1/shares/me', undefined, reader)).body).toEqual({
       status: 'pending',
+      shareId: expect.any(String),
       keyVersion: 1,
     });
     expect((await call('GET', '/v1/shares/pull', undefined, reader)).status).toBe(403);
@@ -144,6 +145,7 @@ describe('invites and approval', () => {
     ).toBe(204);
     expect((await call('GET', '/v1/shares/me', undefined, reader)).body).toEqual({
       status: 'active',
+      shareId: expect.any(String),
       keyVersion: 1,
       wrappedKey: WRAP,
       wrappedVersion: 1,
@@ -371,6 +373,7 @@ describe('revoking and key rotation', () => {
     expect((await call('GET', '/v1/shares/pull', undefined, reader)).status).toBe(403);
     expect((await call('GET', '/v1/shares/me', undefined, reader)).body).toEqual({
       status: 'revoked',
+      shareId: expect.any(String),
       keyVersion: 1,
     });
     const listed = await call('GET', '/v1/shares/members', undefined, owner);

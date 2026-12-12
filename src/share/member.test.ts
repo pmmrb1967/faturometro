@@ -1,0 +1,254 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createApp } from '../../server/src/app';
+import { memorySql } from '../../server/test/sqlite';
+import { profilesDb } from '../db/profiles';
+import { createRepositories } from '../db/repositories';
+import { ProfileDb } from '../db/schema';
+import { createAccount, unlockAccount } from '../features/auth/accounts';
+import { getSettings } from '../features/settings/settings';
+import { SyncApi } from '../sync/api';
+import { ShareApi } from './api';
+import { importShareKey, sealRecord } from './crypto';
+import { joinShare, JoinError, memberCode, parseInvite, receiveShare } from './member';
+import {
+  approveMember,
+  createInvite,
+  enableShare,
+  linkShareAccount,
+  listMembers,
+  pushShare,
+  revokeMember,
+  setShareGroups,
+  shareSession,
+  stopSharing,
+} from './owner';
+
+const ITERATIONS = 1_000;
+const SERVER = 'https://sync.test';
+
+let syncApi: SyncApi;
+let shareApi: ShareApi;
+let serverDb: ReturnType<typeof memorySql>['db'];
+
+beforeEach(async () => {
+  await profilesDb.profiles.clear();
+  const records = memorySql();
+  serverDb = records.db;
+  const handle = createApp({
+    sql: records.sql,
+    preloginSecret: 'secret',
+    allowedOrigins: [],
+    minIterations: ITERATIONS,
+  });
+  const fetchImpl: typeof fetch = (input, init) => handle(new Request(input, init));
+  syncApi = new SyncApi(SERVER, fetchImpl);
+  shareApi = new ShareApi(SERVER, fetchImpl);
+});
+
+async function owner() {
+  const account = await createAccount('dono@example.pt', 'palavra-passe-longa', ITERATIONS);
+  const repos = createRepositories(new ProfileDb(account.profile.id), account.masterKey);
+  const profile = await linkShareAccount({
+    profile: account.profile,
+    masterKey: account.masterKey,
+    password: 'palavra-passe-longa',
+    serverUrl: SERVER,
+    api: syncApi,
+    iterations: ITERATIONS,
+  });
+  const ctx = { profile, masterKey: account.masterKey, repos, api: shareApi };
+  await enableShare(ctx);
+  return ctx;
+}
+
+/** The member's device: joins with the owner's link into a profile of its own. */
+async function member(link: string, name = 'Casa da família') {
+  const invite = parseInvite(link.slice(link.indexOf('#')))!;
+  const joined = await joinShare({
+    code: invite.code,
+    serverUrl: SERVER,
+    name,
+    password: 'outra-palavra-passe',
+    api: shareApi,
+    iterations: ITERATIONS,
+  });
+  const repos = createRepositories(new ProfileDb(joined.profile.id), joined.masterKey);
+  const state = { ...joined, repos };
+  return {
+    ...state,
+    async receive() {
+      const result = await receiveShare({ ...state, api: shareApi });
+      state.profile = result.profile;
+      return result;
+    },
+    get profile() {
+      return state.profile;
+    },
+  };
+}
+
+function contract(id: string, label = 'Luz da casa') {
+  return {
+    id,
+    providerId: 'p1',
+    sector: 'electricity' as const,
+    label,
+    active: true,
+    createdAt: '2026-12-01T10:00:00.000Z',
+  };
+}
+
+async function approveAll(ctx: Awaited<ReturnType<typeof owner>>) {
+  for (const request of (await listMembers(ctx)).members) {
+    if (request.status === 'pending') await approveMember({ ...ctx, member: request });
+  }
+}
+
+describe('joining', () => {
+  it('makes a read-only profile of its own, waiting with the code the owner sees', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: 'Rita', origin: 'https://app.test' });
+    const m = await member(link);
+    expect(m.profile.email).toBe('casa da família');
+    expect(m.profile.shared).toMatchObject({ status: 'pending', lastPulledSeq: 0 });
+    expect(m.profile.sync).toBeUndefined();
+    // Its own password opens it, like any profile of this device.
+    expect((await unlockAccount('Casa da família', 'outra-palavra-passe')).profile.id).toBe(
+      m.profile.id,
+    );
+    // The member's screen and the owner's show the same code.
+    const [request] = (await listMembers(ctx)).members;
+    expect(await memberCode(m.profile.shared!)).toBe(request!.code);
+
+    await m.receive();
+    expect(m.profile.shared?.status).toBe('pending');
+  });
+
+  it('refuses a used invite, a taken name and a name that looks like an email', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: '', origin: 'https://app.test' });
+    await member(link, 'Casa');
+    const code = parseInvite(link.slice(link.indexOf('#')))!.code;
+    const join = (name: string) =>
+      joinShare({
+        code,
+        serverUrl: SERVER,
+        name,
+        password: 'x'.repeat(12),
+        api: shareApi,
+        iterations: ITERATIONS,
+      });
+    await expect(join('Outra casa')).rejects.toEqual(new JoinError('invalid_invite'));
+    await expect(join('casa')).rejects.toEqual(new JoinError('name_taken'));
+    await expect(join('alguem@example.pt')).rejects.toEqual(new JoinError('invalid_name'));
+    expect(parseInvite('#c=curto')).toBeNull();
+    expect(parseInvite(`#c=${'a'.repeat(43)}&s=https%3A%2F%2Fx.test`)).toEqual({
+      code: 'a'.repeat(43),
+      serverUrl: 'https://x.test',
+    });
+  });
+});
+
+describe('receiving', () => {
+  it('once approved, receives what the owner shares, edits and deletions', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: 'Rita', origin: 'https://app.test' });
+    const m = await member(link);
+    await ctx.repos.contracts.put(contract('c1'));
+    await ctx.repos.contracts.put(contract('c2'));
+    await pushShare(ctx);
+    await approveAll(ctx);
+
+    expect((await m.receive()).received).toBe(2);
+    expect(m.profile.shared?.status).toBe('active');
+    expect(await m.repos.contracts.get('c1')).toMatchObject({ label: 'Luz da casa' });
+    expect((await m.receive()).received).toBe(0);
+
+    await ctx.repos.contracts.put(contract('c1', 'Luz nova'));
+    await ctx.repos.contracts.remove('c2');
+    await pushShare(ctx);
+    expect((await m.receive()).received).toBe(2);
+    expect(await m.repos.contracts.get('c1')).toMatchObject({ label: 'Luz nova' });
+    expect(await m.repos.contracts.get('c2')).toBeUndefined();
+    // Kept encrypted with the member's own key, like any profile.
+    const stored = JSON.stringify(await new ProfileDb(m.profile.id).contracts.toArray());
+    expect(stored).not.toContain('Luz nova');
+  });
+
+  it('a kind of data the owner stops sharing leaves, and comes back', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: '', origin: 'https://app.test' });
+    const m = await member(link);
+    await approveAll(ctx);
+    await ctx.repos.incomes.put({ id: 'in1', label: 'Salário' } as never);
+    await pushShare(ctx);
+    await m.receive();
+    expect(await m.repos.incomes.get('in1')).toBeDefined();
+
+    await setShareGroups(ctx.repos, { incomes: false });
+    await pushShare(ctx);
+    await m.receive();
+    expect(await m.repos.incomes.get('in1')).toBeUndefined();
+
+    await setShareGroups(ctx.repos, { incomes: true });
+    await pushShare(ctx);
+    await m.receive();
+    expect(await m.repos.incomes.get('in1')).toMatchObject({ label: 'Salário' });
+  });
+
+  it('never writes a table a share does not carry, even if the server sends one', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: '', origin: 'https://app.test' });
+    const m = await member(link);
+    await approveAll(ctx);
+    const share = (await getSettings(ctx.repos)).familyShare!;
+    const key = await importShareKey(share.key);
+    const session = (await shareSession(ctx.profile, ctx.masterKey))!;
+    const sneaky = { id: 'settings', aiApiKey: 'sk-roubada', aiAutoSend: true };
+    await shareApi.push(session.token, [
+      {
+        id: 'settings',
+        table: 'settings',
+        updatedAt: '2026-12-12T10:00:00.000Z',
+        keyVersion: 1,
+        enc: await sealRecord(key, { table: 'settings', id: 'settings', keyVersion: 1 }, sneaky),
+      },
+    ]);
+    expect((await m.receive()).received).toBe(1);
+    expect(await m.repos.settings.get('settings')).toBeUndefined();
+  });
+});
+
+describe('access taken away', () => {
+  it('a revoked member stops receiving and the profile says so', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: 'Rita', origin: 'https://app.test' });
+    const m = await member(link);
+    await approveAll(ctx);
+    await ctx.repos.contracts.put(contract('c1'));
+    await pushShare(ctx);
+    await m.receive();
+
+    await revokeMember({ ...ctx, memberId: m.profile.shared!.memberId });
+    await ctx.repos.contracts.put(contract('c9'));
+    await pushShare(ctx);
+    await m.receive();
+    expect(m.profile.shared?.status).toBe('revoked');
+    expect(m.profile.shared?.revokedAt).toBeDefined();
+    expect(await m.repos.contracts.get('c9')).toBeUndefined();
+    // What it had stays on the device.
+    expect(await m.repos.contracts.get('c1')).toBeDefined();
+  });
+
+  it('a share the owner stopped counts as revoked', async () => {
+    const ctx = await owner();
+    const { link } = await createInvite({ ...ctx, name: '', origin: 'https://app.test' });
+    const m = await member(link);
+    await approveAll(ctx);
+    await stopSharing(ctx);
+    await m.receive();
+    expect(m.profile.shared?.status).toBe('revoked');
+    expect(serverDb.prepare('SELECT COUNT(*) AS n FROM share_members').get()).toEqual({ n: 0 });
+  });
+});

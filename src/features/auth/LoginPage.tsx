@@ -50,7 +50,12 @@ export function LoginPage() {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const found = { email: validateEmail(email), password: required(password) };
+    // A shared profile signs in with its name, not an email.
+    const sharedName = emails?.includes(email.trim().toLowerCase()) && !email.includes('@');
+    const found = {
+      email: sharedName ? undefined : validateEmail(email),
+      password: required(password),
+    };
     setErrors(found);
     setFormError(undefined);
     if (found.email || found.password) return;
@@ -95,7 +100,12 @@ export function LoginPage() {
         />
         <datalist id="known-emails">
           {emails?.map((known) => (
-            <option key={known} value={known} />
+            <option
+              key={known}
+              value={known}
+              // Shared profiles are named, not emails: shown as read only.
+              label={known.includes('@') ? known : `${known} ${t.sharedProfile.loginTag}`}
+            />
           ))}
         </datalist>
         <Field

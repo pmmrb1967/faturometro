@@ -32,6 +32,31 @@ export interface Profile {
    * session there, to send to the share and manage it (device-local).
    */
   shareLink?: ShareLink;
+  /**
+   * A profile with someone else's data, read only (a family share this device joined).
+   * Its `email` holds the name given to it on this device, not an email.
+   */
+  shared?: ProfileShared;
+}
+
+/** Device-local state of a joined family share (src/share/member.ts). */
+export interface ProfileShared {
+  serverUrl: string;
+  memberId: string;
+  /** The read token, encrypted with this profile's master key. */
+  readToken: EncryptedBlob;
+  /** This member's ECDH private key (JWK), encrypted with this profile's master key. */
+  privateKey: EncryptedBlob;
+  /** Its public key, for the verification code shown while waiting. */
+  publicKey: { kty: 'EC'; crv: 'P-256'; x: string; y: string };
+  status: 'pending' | 'active' | 'revoked';
+  shareId?: string;
+  /** The share key wrapped for this member, by key version (opened with the private key). */
+  keys?: Record<string, { epk: { kty: 'EC'; crv: 'P-256'; x: string; y: string }; data: string }>;
+  lastPulledSeq: number;
+  lastPulledAt?: string;
+  /** When the owner took the access away (the profile deletes itself 30 days later). */
+  revokedAt?: string;
 }
 
 export interface ShareLink {

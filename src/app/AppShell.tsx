@@ -15,6 +15,8 @@ import { SECTIONS, type SectionId } from './sections';
 import { isAdmin } from '../sync/admin-link';
 import { CloudBanner } from '../features/sync/CloudBanner';
 import { ShareBanner } from '../features/share/ShareBanner';
+import { SharedProfileBanner } from '../features/share/SharedProfileBanner';
+import { useMemberAutoReceive } from '../features/share/member-store';
 
 /** Per-device choice: side menu reduced to its icons (wide screens only). */
 const NAV_COLLAPSED_KEY = 'faturometro.nav.collapsed';
@@ -32,6 +34,7 @@ export function AppShell() {
   const navigate = useNavigate();
   useAutoSync(session, updateProfile);
   useShareAutoPush(session);
+  useMemberAutoReceive(session, updateProfile);
   useAutoBackup(session);
   const updateAvailable = useUpdateAvailable();
   const [collapsed, setCollapsed] = useState(savedCollapsed);
@@ -151,6 +154,7 @@ export function AppShell() {
             </button>
           </div>
         )}
+        <SharedProfileBanner />
         <DemoBanner />
         <BackupBanner />
         <CloudBanner />

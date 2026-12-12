@@ -40,6 +40,7 @@ const schemas = {
   joined: z.object({ memberId: z.string(), readToken: z.string() }),
   me: z.object({
     status: memberStatus,
+    shareId: z.string(),
     keyVersion: z.number().int(),
     wrappedKey: wrappedKey.optional(),
     wrappedVersion: z.number().int().optional(),
