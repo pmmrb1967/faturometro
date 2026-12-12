@@ -20,6 +20,8 @@ import { isValidServerUrl } from '../../sync/url';
 import { InstallButton } from '../../components/InstallButton';
 import { AiSettings } from '../ai/AiSettings';
 import { AdminStatsSection } from './AdminStatsSection';
+import { FamilyShareSection } from '../share/FamilyShareSection';
+import { SHARE_ANCHOR } from '../share/anchor';
 import { formatMegabytes } from './format';
 import { BackupSection } from '../backup/BackupSection';
 import { useSession } from '../auth/session-context';
@@ -51,6 +53,7 @@ function errorText(code: string | undefined): string | undefined {
 const BLOCK_IDS = [
   'conta',
   SYNC_ANCHOR,
+  SHARE_ANCHOR,
   'administrador',
   'ia',
   'preferencias',
@@ -67,6 +70,7 @@ export function SettingsPage() {
       <SettingsBlocks ids={BLOCK_IDS}>
         <AccountSection />
         <SyncSection />
+        <FamilyShareSection />
         <AdminStatsSection />
         <AiSettings />
         <PreferencesSection />

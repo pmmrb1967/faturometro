@@ -523,4 +523,23 @@ export interface Settings extends SyncMeta {
   spendingEnabled: boolean;
   /** Date of the last backup exported (`YYYY-MM-DD`), for the reminder on the home page. */
   lastBackupAt?: string;
+  /**
+   * The read-only family share this account owns (src/share/). Synced with the settings
+   * (encrypted with the master key), so every device of the owner can send to it; never
+   * sent to the share itself.
+   */
+  familyShare?: FamilyShareSettings;
+}
+
+/** What can be shared with the family, by kind of data (Definições → Partilhar com a família). */
+export type ShareGroup = 'bills' | 'spending' | 'incomes' | 'items';
+
+export interface FamilyShareSettings {
+  serverUrl: string;
+  shareId: string;
+  keyVersion: number;
+  /** The share key (AES-GCM 256, raw, base64). */
+  key: string;
+  /** What is shared; a missing group counts as shared (all on by default). */
+  groups: Partial<Record<ShareGroup, boolean>>;
 }

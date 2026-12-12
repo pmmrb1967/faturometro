@@ -19,6 +19,7 @@ import type {
 import { DocumentStore } from './documents';
 import { EncryptedTable } from './encrypted-table';
 import { PendingPushStore } from './pending-push';
+import { ShareSentStore } from './share-sent';
 import type { ProfileDb } from './schema';
 
 export type Repositories = ReturnType<typeof createRepositories>;
@@ -54,5 +55,7 @@ export function createRepositories(db: ProfileDb, key: CryptoKey) {
     documents: new DocumentStore(db.documents, key),
     /** Device-local (not in SYNCED_TABLES). */
     pendingPush: new PendingPushStore(db.pendingPush),
+    /** Device-local: what this device sent to the family share. */
+    shareSent: new ShareSentStore(db.shareSent),
   };
 }

@@ -942,14 +942,12 @@ export const t = {
       },
       kindShort: { item: 'Aparelho', label: 'Etiqueta', other: 'Outra' },
       hint: 'Servem de prova numa reclamação ou num sinistro do seguro. Ficam cifradas, como as faturas, e mais pequenas (até 1600 píxeis); a localização GPS da fotografia é apagada.',
-      quotaHint:
-        'Se sincronizas pelo servidor do Faturómetro, contam para o espaço dos originais.',
+      quotaHint: 'Se sincronizas pelo servidor do Faturómetro, contam para o espaço dos originais.',
       preparing: 'A preparar as fotografias…',
       takenExif: (date: string) => `Tirada a ${date}`,
       takenFile: (date: string) => `Data do ficheiro: ${date}`,
       noDate: 'Sem data',
-      unreadable:
-        'Não foi possível ler esta imagem. Experimenta uma fotografia em JPEG ou PNG.',
+      unreadable: 'Não foi possível ler esta imagem. Experimenta uma fotografia em JPEG ou PNG.',
       failed: 'Não foi possível guardar as fotografias. Tenta outra vez.',
       open: (n: number, total: number) => `Abrir a fotografia ${n} de ${total}`,
       viewerTitle: (product: string) => `Fotografias de "${product}"`,
@@ -1536,6 +1534,106 @@ export const t = {
       'Estimativa, não poupança garantida. Confirma sempre a ficha padronizada da oferta antes de mudar de comercializador.',
     lowPowerNote:
       'Até 3,45 kVA, parte do termo fixo tem IVA a 6 %, mas as ofertas não separam essa parte: as estimativas ficam ligeiramente acima.',
+  },
+  familyShare: {
+    title: 'Partilhar com a família',
+    statusOff: 'Desligada',
+    statusOn: (members: number) =>
+      members === 0
+        ? 'Ligada, sem ninguém ainda'
+        : members === 1
+          ? 'Ligada, com 1 pessoa'
+          : `Ligada, com ${members} pessoas`,
+    statusRequests: (count: number) =>
+      count === 1 ? '1 pedido de acesso à espera' : `${count} pedidos de acesso à espera`,
+    intro:
+      'Dá a alguém da tua casa acesso só de consulta às tuas faturas, gastos e bens, no telemóvel dele, sem lhe dares a tua palavra-passe. Pode ver tudo o que escolheres, mas não pode alterar nada.',
+    howItWorks: [
+      'Os dados são cifrados neste dispositivo com uma chave da partilha e passam pelo servidor do Faturómetro, que só guarda conteúdo cifrado e não consegue ler. Funciona seja qual for a tua sincronização (servidor, OneDrive, Dropbox, Google Drive ou nenhuma).',
+      'Quem convidares fica com uma cópia dos dados no dispositivo dele. Se lhe retirares o acesso, deixa de receber o que mudar a partir daí, mas o que já tinha descarregado fica com ele.',
+      'As chaves de IA, as definições e as tuas correções nunca são partilhadas.',
+    ],
+    demo: 'A partilha com a família não está disponível no exemplo.',
+    guest: 'Para partilhar com a família, cria primeiro uma conta.',
+    password: 'A tua palavra-passe',
+    passwordHint:
+      'A partilha usa uma conta no servidor do Faturómetro com o teu email e esta palavra-passe (criada agora se ainda não existir). Não liga a sincronização: os teus dados continuam onde estão.',
+    enable: 'Ativar a partilha',
+    enabling: 'A ativar…',
+    linkTitle: 'Ligar este dispositivo à partilha',
+    linkIntro:
+      'A partilha está ativa (foi ligada noutro dispositivo). Para a gerires a partir daqui, confirma a palavra-passe.',
+    link: 'Ligar este dispositivo',
+    whatTitle: 'O que partilhas',
+    groups: {
+      bills: 'Faturas, contratos e consumos',
+      spending: 'Despesas, pagamentos e gastos',
+      incomes: 'Receitas',
+      items: 'Bens da casa e garantias',
+    },
+    groupsHint:
+      'Se deixares de partilhar alguma coisa, desaparece também dos dispositivos de quem convidaste, na próxima vez que abrirem a app.',
+    lastSent: (when: string) => `Última atualização da partilha: ${when}.`,
+    sending: 'A atualizar a partilha…',
+    sendNow: 'Atualizar agora',
+    inviteTitle: 'Convidar',
+    inviteName: 'Nome de quem convidas',
+    inviteNameHint: 'Só para ti: aparece na tua lista. Não é enviado em claro.',
+    invite: 'Criar convite',
+    inviting: 'A criar…',
+    inviteReady: (name: string) => (name ? `Convite para ${name}` : 'Convite'),
+    inviteHowTo:
+      'Envia esta ligação (ou mostra o código QR) a quem convidas. Só serve uma vez e é válida durante 7 dias. Quando a abrir, aparece aqui um pedido com um código para confirmares.',
+    copyLink: 'Copiar ligação',
+    copied: 'Ligação copiada.',
+    qrAlt: 'Código QR do convite',
+    expires: (date: string) => `Válido até ${date}.`,
+    openInvites: 'Convites por usar',
+    cancelInvite: 'Cancelar',
+    noName: 'Sem nome',
+    requestsTitle: 'Pedidos de acesso',
+    requestCode: (name: string) =>
+      `Confirma que o código no telemóvel de ${name} é igual a este. Se não for, recusa.`,
+    requestCodeNoName:
+      'Confirma que o código no telemóvel de quem convidaste é igual a este. Se não for, recusa.',
+    approve: 'Aprovar',
+    refuse: 'Recusar',
+    membersTitle: 'Com acesso',
+    noMembers: 'Ainda ninguém tem acesso.',
+    lastSeen: (date: string) => `Última visita: ${date}`,
+    neverSeen: 'Ainda não abriu',
+    revoke: 'Retirar acesso',
+    revokeConfirm: (name: string) =>
+      `Retirar o acesso a ${name}? Deixa de receber os teus dados a partir de agora; o que já tinha descarregado fica no dispositivo dele.`,
+    revokeYes: 'Sim, retirar',
+    keep: 'Manter',
+    stopTitle: 'Deixar de partilhar',
+    stop: 'Deixar de partilhar',
+    stopConfirm:
+      'Apagar a partilha do servidor? Ninguém volta a receber os teus dados. O que já tinham descarregado fica nos dispositivos deles.',
+    stopYes: 'Sim, deixar de partilhar',
+    stopped: 'Deixaste de partilhar.',
+    banner: (count: number) =>
+      count === 1
+        ? 'Alguém pediu acesso aos teus dados partilhados.'
+        : `${count} pessoas pediram acesso aos teus dados partilhados.`,
+    bannerAction: 'Ver pedido',
+    errors: {
+      wrong_password: 'A palavra-passe não está certa.',
+      wrong_credentials:
+        'O servidor não aceitou esta palavra-passe. Se a mudaste noutro dispositivo, usa a nova.',
+      locked: 'Demasiadas tentativas. Espera alguns minutos.',
+      offline: 'Sem ligação à internet. Tenta de novo quando tiveres rede.',
+      session_expired: 'A sessão no servidor terminou. Confirma de novo a palavra-passe.',
+      needs_link: 'Confirma a palavra-passe para ligar este dispositivo à partilha.',
+      key_changed:
+        'A chave da partilha mudou noutro dispositivo. Sincroniza este dispositivo e tenta de novo.',
+      gone: 'A partilha já não existe no servidor (foi desligada noutro dispositivo).',
+      full: 'Chegaste ao limite: até 5 pessoas e 3 convites por usar, e um espaço próprio no servidor.',
+      capacity: 'O servidor não está a aceitar contas novas de momento.',
+      too_many: 'Demasiados pedidos. Tenta daqui a um minuto.',
+      unexpected: 'Não foi possível. Tenta de novo.',
+    },
   },
   adminStats: {
     title: 'Utilização do servidor (administrador)',

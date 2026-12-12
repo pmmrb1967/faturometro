@@ -27,6 +27,17 @@ export interface Profile {
   cloud?: ProfileCloud;
   /** Administrators who do not sync through the server: their link to it (badge, contributions). */
   adminLink?: AdminLink;
+  /**
+   * The owner of a family share who does not sync through the server: this device's
+   * session there, to send to the share and manage it (device-local).
+   */
+  shareLink?: ShareLink;
+}
+
+export interface ShareLink {
+  serverUrl: string;
+  /** Session token on the server, encrypted with the master key. */
+  token: EncryptedBlob;
 }
 
 export type CloudProvider = 'onedrive' | 'dropbox' | 'gdrive';

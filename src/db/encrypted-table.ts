@@ -57,6 +57,16 @@ export class EncryptedTable<T extends SyncMeta> {
     return rows.map(toEncryptedRow);
   }
 
+  /** Id and dates of every row, tombstones included, without decrypting. */
+  async meta(): Promise<{ id: string; updatedAt: string; deletedAt?: string }[]> {
+    const rows = await this.table.toArray();
+    return rows.map((row) => ({
+      id: row.id,
+      updatedAt: row.updatedAt,
+      ...(row.deletedAt ? { deletedAt: row.deletedAt } : {}),
+    }));
+  }
+
   /** One row as sent to the sync server (`changedSince`), whatever its date. */
   async encryptedRow(id: string): Promise<EncryptedRow | undefined> {
     const row = await this.table.get(id);

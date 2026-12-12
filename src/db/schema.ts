@@ -1,6 +1,7 @@
 import Dexie, { type Table } from 'dexie';
 import type { EncryptedBlob } from '../lib/crypto';
 import type { PendingPush } from './pending-push';
+import type { ShareSent } from './share-sent';
 
 /**
  * Stored row: id, sync metadata and the few indexed fields in clear (IDs,
@@ -28,13 +29,7 @@ export interface StoredRow {
  * device). Deleted rows keep only the metadata, so an older copy does not come back.
  */
 export type DocumentSyncState =
-  | 'local'
-  | 'uploaded'
-  | 'remote'
-  | 'pruned'
-  | 'gone'
-  | 'deleting'
-  | 'deleted';
+  'local' | 'uploaded' | 'remote' | 'pruned' | 'gone' | 'deleting' | 'deleted';
 
 /** Documents also carry the file contents, encrypted separately. */
 export interface StoredDocumentRow extends StoredRow {
@@ -125,7 +120,16 @@ export const SCHEMA_V11 = {
   categories: 'id, updatedAt',
 } as const;
 
-export const CURRENT_SCHEMA = SCHEMA_V11;
+/**
+ * v12: what this device sent to the family share (not synced: each sending device keeps
+ * its own). New table only.
+ */
+export const SCHEMA_V12 = {
+  ...SCHEMA_V11,
+  shareSent: '[table+id]',
+} as const;
+
+export const CURRENT_SCHEMA = SCHEMA_V12;
 
 export type TableName = keyof typeof CURRENT_SCHEMA;
 
@@ -148,6 +152,7 @@ export class ProfileDb extends Dexie {
   warranties!: Table<StoredRow, string>;
   categories!: Table<StoredRow, string>;
   pendingPush!: Table<PendingPush, [string, string]>;
+  shareSent!: Table<ShareSent, [string, string]>;
 
   constructor(profileId: string) {
     super(profileDbName(profileId));
@@ -171,6 +176,7 @@ export class ProfileDb extends Dexie {
     this.version(9).stores(SCHEMA_V9);
     this.version(10).stores(SCHEMA_V10);
     this.version(11).stores(SCHEMA_V11);
+    this.version(12).stores(SCHEMA_V12);
   }
 }
 

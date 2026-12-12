@@ -94,6 +94,9 @@ export default defineConfig(({ mode }) => ({
       },
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,ico,wasm,woff2}'],
+        // The QR writer (about 650 kB) is only for invites to the family share, made online:
+        // not downloaded by every install.
+        globIgnores: ['**/zxing_writer*.wasm'],
         importScripts: ['share-target.js'],
         // The Microsoft sign-in return page must load itself, never the app (src/cloud/auth-redirect.ts).
         navigateFallbackDenylist: [/^\/auth-redirect\.html/],

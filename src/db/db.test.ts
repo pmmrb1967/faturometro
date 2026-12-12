@@ -18,6 +18,7 @@ import {
   SCHEMA_V8,
   SCHEMA_V9,
   SCHEMA_V10,
+  SCHEMA_V11,
   type TableName,
 } from './schema';
 
@@ -320,9 +321,33 @@ describe('schema migrations', () => {
     v10.close();
 
     const current = new ProfileDb(id);
-    expect(current.verno).toBe(11);
+    expect(current.verno).toBeGreaterThanOrEqual(11);
     expect(await current.warranties.count()).toBe(1);
     expect(await current.categories.count()).toBe(0);
+    await current.delete();
+  });
+
+  it('upgrades v11 to v12 with what was sent to the family share', async () => {
+    const id = crypto.randomUUID();
+    const v11 = new Dexie(profileDbName(id));
+    v11.version(1).stores(SCHEMA_V1);
+    v11.version(2).stores(SCHEMA_V2);
+    v11.version(3).stores(SCHEMA_V3);
+    v11.version(4).stores(SCHEMA_V4);
+    v11.version(5).stores(SCHEMA_V5);
+    v11.version(6).stores(SCHEMA_V6);
+    v11.version(7).stores(SCHEMA_V7);
+    v11.version(8).stores(SCHEMA_V8);
+    v11.version(9).stores(SCHEMA_V9);
+    v11.version(10).stores(SCHEMA_V10);
+    v11.version(11).stores(SCHEMA_V11);
+    await v11.table('categories').add({ id: 'c', updatedAt: 'x', enc: {} });
+    v11.close();
+
+    const current = new ProfileDb(id);
+    expect(current.verno).toBe(12);
+    expect(await current.categories.count()).toBe(1);
+    expect(await current.shareSent.count()).toBe(0);
     await current.delete();
   });
 

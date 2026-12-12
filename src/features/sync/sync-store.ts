@@ -7,6 +7,7 @@ import { runSync, SyncError, type SyncErrorCode } from '../../sync/account';
 import { refreshAdminLink } from '../../sync/admin-link';
 import type { FileSyncResult } from '../../sync/files';
 import { refreshAlerts } from '../alerts/refresh';
+import { runSharePush } from '../share/share-store';
 import type { Session } from '../auth/session-context';
 
 export const AUTO_SYNC_MINUTES = 5;
@@ -61,7 +62,11 @@ export async function syncSession(
       profile = await refreshAdminLink({ ...session, profile }).catch(() => profile);
     }
     updateProfile(profile);
-    if (result.received > 0) await refreshAlerts(session.repos);
+    if (result.received > 0) {
+      await refreshAlerts(session.repos);
+      // What came from the other devices goes on to the family share without waiting.
+      void runSharePush({ ...session, profile });
+    }
     set({
       running: false,
       lastReceived: result.received,
