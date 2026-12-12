@@ -88,12 +88,13 @@ export async function exportBackup(repos: Repositories): Promise<ExportResult> {
 
   const zip: Zippable = {};
   const documents: BackupData['documents'] = [];
-  // Originals of the invoices and the invoices or receipts kept with the warranties.
+  // Originals of the invoices, and the invoices, receipts and photos of the household items.
   const hashes = new Set([
     ...(await repos.invoices.list()).map((invoice) => invoice.fileHash),
-    ...(await repos.warranties.list()).flatMap((warranty) =>
-      warranty.fileHash ? [warranty.fileHash] : [],
-    ),
+    ...(await repos.warranties.list()).flatMap((item) => [
+      ...(item.fileHash ? [item.fileHash] : []),
+      ...(item.photos ?? []).map((photo) => photo.fileHash),
+    ]),
   ]);
   for (const fileHash of hashes) {
     const file = await repos.documents.getByFileHash(fileHash);

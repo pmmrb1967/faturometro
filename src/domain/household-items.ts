@@ -72,7 +72,8 @@ export function roomSuggestions(items: readonly Pick<HouseholdItem, 'room'>[]): 
   const byKey = new Map<string, string>();
   for (const item of items) {
     const room = item.room?.trim();
-    if (room && !byKey.has(room.toLocaleLowerCase('pt'))) byKey.set(room.toLocaleLowerCase('pt'), room);
+    if (room && !byKey.has(room.toLocaleLowerCase('pt')))
+      byKey.set(room.toLocaleLowerCase('pt'), room);
   }
   return [...byKey.values()].sort((a, b) => a.localeCompare(b, 'pt'));
 }

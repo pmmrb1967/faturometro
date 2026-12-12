@@ -1,10 +1,5 @@
 import type { Repositories } from '../../db/repositories';
-import type {
-  HouseholdItem,
-  ItemCategory,
-  RetiredReason,
-  Warranty,
-} from '../../domain/types';
+import type { HouseholdItem, ItemCategory, RetiredReason, Warranty } from '../../domain/types';
 import { WARRANTY_MONTHS } from '../../domain/warranty';
 import { sha256Hex } from '../../lib/crypto';
 import { refreshAlerts } from '../alerts/refresh';
@@ -174,7 +169,9 @@ export async function saveItem(
     ...kept,
     id: existing?.id ?? crypto.randomUUID(),
     ...details,
-    ...(details.priceCents !== undefined && details.priceCents <= 0 ? { priceCents: undefined } : {}),
+    ...(details.priceCents !== undefined && details.priceCents <= 0
+      ? { priceCents: undefined }
+      : {}),
     ...(input.warranty ?? {}),
     ...(fileHash ? { fileHash } : {}),
     ...(transactionId ? { transactionId } : {}),

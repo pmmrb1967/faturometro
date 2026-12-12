@@ -38,6 +38,8 @@ import {
   validateWarrantyFields,
   type WarrantyFieldErrors,
 } from './save';
+import { ItemPhotos, PendingPhotos } from './ItemPhotos';
+import { addPhotos, type PreparedPhoto } from './photos';
 import { useWarranties } from './use-warranties';
 import { WarrantyTermFields } from './WarrantyFields';
 
@@ -255,6 +257,7 @@ function ItemCard({
         {meta && <span className="meta">{meta}</span>}
       </div>
       <span className="list-badge warranty-badge">{copy.states[cardState]}</span>
+      <ItemPhotos item={item} />
       {item.retiredOn ? (
         <p className="warranty-when">
           {copy.retiredOn(
@@ -473,9 +476,7 @@ function ItemForm({
   const [serialNumber, setSerialNumber] = useState(initial?.serialNumber ?? '');
   const [room, setRoom] = useState(initial?.room ?? '');
   const [seller, setSeller] = useState(initial?.seller ?? '');
-  const [purchaseDate, setPurchaseDate] = useState(
-    initial ? (initial.purchaseDate ?? '') : date,
-  );
+  const [purchaseDate, setPurchaseDate] = useState(initial ? (initial.purchaseDate ?? '') : date);
   const [price, setPrice] = useState(
     initial?.priceCents !== undefined ? centsToPtInput(initial.priceCents) : '',
   );
@@ -484,12 +485,17 @@ function ItemForm({
   );
   const [notes, setNotes] = useState(initial?.notes ?? '');
   const [file, setFile] = useState<File | null>(null);
+  const [photos, setPhotos] = useState<PreparedPhoto[]>([]);
   const [withWarranty, setWithWarranty] = useState(
     initial ? hasWarranty(initial) : warrantyLikely(date, date),
   );
   const [terms, setTerms] = useState(() => {
     const fields = emptyWarrantyFields('', purchaseDate || date, initial);
-    return { deliveryDate: fields.deliveryDate, term: fields.term, otherMonths: fields.otherMonths };
+    return {
+      deliveryDate: fields.deliveryDate,
+      term: fields.term,
+      otherMonths: fields.otherMonths,
+    };
   });
   const [errors, setErrors] = useState<ItemErrors>({});
   const [saving, setSaving] = useState(false);
@@ -518,7 +524,7 @@ function ItemForm({
     if (Object.keys(found).length > 0 || priceCents === null || currentValueCents === null) return;
     setSaving(true);
     try {
-      await saveItem(repos, {
+      const saved = await saveItem(repos, {
         ...(initial ? { existing: initial } : {}),
         details: {
           product,
@@ -541,6 +547,7 @@ function ItemForm({
           : null,
         file,
       });
+      if (photos.length > 0) await addPhotos(repos, saved, photos);
       onDone(true);
     } catch {
       setErrors({ ...found, file: copy.errors.file });
@@ -671,6 +678,7 @@ function ItemForm({
         error={errors.file}
         onChange={(event) => setFile(event.target.files?.[0] ?? null)}
       />
+      {!initial && <PendingPhotos id={id} photos={photos} onChange={setPhotos} />}
       <Field
         id={`item-notes-${id}`}
         label={copy.notes}

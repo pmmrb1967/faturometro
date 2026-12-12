@@ -81,6 +81,27 @@ describe('backup', () => {
     expect(await importBackup(target, zip)).toEqual({ added: 0, skipped: 3, files: 0 });
   });
 
+  it('exports and imports the photos of the household items', async () => {
+    const photo = new Uint8Array([0xff, 0xd8, 1, 2, 3, 0xff, 0xd9]);
+    const photoHash = await sha256Hex(photo);
+    await source.documents.put({ fileHash: photoHash, mime: 'image/jpeg', bytes: photo });
+    await source.warranties.put({
+      id: 'w1',
+      product: 'Frigorífico',
+      photos: [{ fileHash: photoHash, kind: 'item' }],
+      createdAt: '2026-10-01T00:00:00.000Z',
+    });
+    const { zip, files } = await exportBackup(source);
+    expect(files).toBe(2);
+    expect(Object.keys(unzipSync(zip)).some((name) => name.endsWith('.jpg'))).toBe(true);
+    const target = await newRepos();
+    await importBackup(target, zip);
+    expect((await target.documents.getByFileHash(photoHash))?.bytes).toEqual(photo);
+    expect((await target.warranties.get('w1'))?.photos).toEqual([
+      { fileHash: photoHash, kind: 'item' },
+    ]);
+  });
+
   it('keeps newer local changes', async () => {
     const { zip } = await exportBackup(source);
     await new Promise((resolve) => setTimeout(resolve, 5));
