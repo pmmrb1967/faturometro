@@ -20,7 +20,12 @@ import type {
   Settings,
   Warranty,
 } from './types';
-import { PRESUMPTION_ALERT_DAYS, warrantyMilestones, warrantyStatus } from './warranty';
+import {
+  hasWarranty,
+  PRESUMPTION_ALERT_DAYS,
+  warrantyMilestones,
+  warrantyStatus,
+} from './warranty';
 
 export const MISSING_INVOICE_DAYS = 40;
 /** The meter reading reminder shows this many days before the window opens. */
@@ -59,7 +64,7 @@ export interface AlertInput {
   payments?: Payment[];
   settings: Pick<Settings, 'priceIncreaseThresholdPct' | 'loyaltyAlertDays'>;
   /** Legal warranties of purchases: an alert in their last days. */
-  warranties?: Pick<Warranty, 'id' | 'product' | 'deliveryDate' | 'months'>[];
+  warranties?: Pick<Warranty, 'id' | 'product' | 'deliveryDate' | 'months' | 'retiredOn'>[];
   /** ISO date. */
   today: string;
 }
@@ -518,13 +523,15 @@ export function computeAlerts(input: AlertInput): AlertDraft[] {
 
 /**
  * A warranty in its last days, or near the end of the presumption of the
- * defect (not tied to a contract: `contractId` is empty).
+ * defect (not tied to a contract: `contractId` is empty). Only items in use
+ * with a warranty recorded.
  */
 export function warrantyAlerts(
-  warranties: readonly Pick<Warranty, 'id' | 'product' | 'deliveryDate' | 'months'>[],
+  warranties: readonly Pick<Warranty, 'id' | 'product' | 'deliveryDate' | 'months' | 'retiredOn'>[],
   today: string,
 ): AlertDraft[] {
   return warranties.flatMap((warranty): AlertDraft[] => {
+    if (warranty.retiredOn || !hasWarranty(warranty)) return [];
     const presumption = warrantyMilestones(warranty).find(
       (milestone) => milestone.kind === 'presumption',
     );

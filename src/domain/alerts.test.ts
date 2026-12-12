@@ -617,6 +617,18 @@ describe('direct debit', () => {
 });
 
 describe('warrantyAlerts', () => {
+  it('says nothing of items without a warranty recorded, nor of retired ones', () => {
+    const fridge = { id: 'f', product: 'Frigorífico' };
+    const washer = {
+      id: 'w',
+      product: 'Máquina de lavar',
+      deliveryDate: '2024-01-10',
+      months: 36,
+      retiredOn: '2026-11-01',
+    };
+    expect(warrantyAlerts([fridge, washer], '2026-11-25')).toEqual([]);
+  });
+
   it('warns in the last 60 days of a warranty, not before nor after it ended', () => {
     const washer = { id: 'w', product: 'Máquina de lavar', deliveryDate: '2024-01-10', months: 36 };
     expect(warrantyAlerts([washer], '2026-11-10')).toEqual([]);

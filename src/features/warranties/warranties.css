@@ -37,7 +37,8 @@
   border: 1px solid currentColor;
 }
 
-.warranty-card.is-ended .warranty-badge {
+.warranty-card.is-ended .warranty-badge,
+.warranty-card.is-retired .warranty-badge {
   color: var(--muted);
   background: transparent;
   border: 1px dashed currentColor;
@@ -64,6 +65,12 @@
 
 .warranty-card.is-ending .warranty-bar span {
   background: var(--warning);
+}
+
+.warranty-card.is-none .warranty-badge {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid currentColor;
 }
 
 .warranty-card.is-ended .warranty-bar span {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addMonthsToDate,
+  hasWarranty,
   sortWarranties,
   WARRANTY_MONTHS,
   warrantyEnd,
@@ -42,16 +43,46 @@ describe('warrantyStatus', () => {
 describe('sortWarranties', () => {
   it('shows the running ones first, the closest end first, then the ended ones', () => {
     const items = [
-      { id: 'ended-old', deliveryDate: '2020-01-01', months: 36 },
-      { id: 'later', deliveryDate: '2026-01-01', months: 36 },
-      { id: 'sooner', deliveryDate: '2025-06-01', months: 18 },
-      { id: 'ended-recent', deliveryDate: '2023-01-01', months: 18 },
+      { id: 'ended-old', product: 'A', deliveryDate: '2020-01-01', months: 36 },
+      { id: 'later', product: 'B', deliveryDate: '2026-01-01', months: 36 },
+      { id: 'sooner', product: 'C', deliveryDate: '2025-06-01', months: 18 },
+      { id: 'ended-recent', product: 'D', deliveryDate: '2023-01-01', months: 18 },
     ];
     expect(sortWarranties(items, '2026-11-25').map((item) => item.id)).toEqual([
       'sooner',
       'later',
       'ended-recent',
       'ended-old',
+    ]);
+  });
+});
+
+describe('hasWarranty', () => {
+  it('needs both the delivery date and the term', () => {
+    expect(hasWarranty({ deliveryDate: '2025-01-01', months: 36 })).toBe(true);
+    expect(hasWarranty({})).toBe(false);
+    expect(hasWarranty({ deliveryDate: '2025-01-01' })).toBe(false);
+    expect(hasWarranty({ months: 36 })).toBe(false);
+  });
+});
+
+describe('sortWarranties with household items', () => {
+  it('puts items without a warranty after the warranties, and retired items last', () => {
+    const items = [
+      { id: 'retired-old', product: 'Torradeira', retiredOn: '2025-03-01' },
+      { id: 'tv', product: 'Televisão' },
+      { id: 'running', product: 'Forno', deliveryDate: '2026-01-01', months: 36 },
+      { id: 'fridge', product: 'Frigorífico' },
+      { id: 'retired-recent', product: 'Micro-ondas', retiredOn: '2026-10-01' },
+      { id: 'ended', product: 'Aspirador', deliveryDate: '2020-01-01', months: 36 },
+    ];
+    expect(sortWarranties(items, '2026-11-25').map((item) => item.id)).toEqual([
+      'running',
+      'ended',
+      'fridge',
+      'tv',
+      'retired-recent',
+      'retired-old',
     ]);
   });
 });

@@ -7,7 +7,7 @@ import { createRepositories, type Repositories } from '../db/repositories';
 import { ProfileDb, profileDbName } from '../db/schema';
 import { annualUsage } from '../domain/compare';
 import { addMonthsTo, monthOf } from '../domain/month';
-import { warrantyStatus } from '../domain/warranty';
+import { hasWarranty, warrantyStatus } from '../domain/warranty';
 import { createGuest, listAccountEmails, openGuest } from '../features/auth/accounts';
 import { getSettings } from '../features/settings/settings';
 import { importMasterKey } from '../lib/crypto';
@@ -114,7 +114,10 @@ describe.each(['2026-11-28', '2027-03-02'])('the demonstration on %s', (today) =
     expect(transactions.every((item) => item.toPay || item.date <= today)).toBe(true);
 
     const warranties = await repos.warranties.list();
-    expect(warranties.map((warranty) => warrantyStatus(warranty, today).state).sort()).toEqual([
+    expect(warranties
+        .filter(hasWarranty)
+        .map((warranty) => warrantyStatus(warranty, today).state)
+        .sort()).toEqual([
       'active',
       'active',
       'ending',

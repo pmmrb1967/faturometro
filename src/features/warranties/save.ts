@@ -51,7 +51,7 @@ export function emptyWarrantyFields(
   return {
     product: existing.product,
     seller: existing.seller ?? '',
-    deliveryDate: existing.deliveryDate,
+    deliveryDate: existing.deliveryDate ?? existing.purchaseDate ?? deliveryDate,
     term,
     otherMonths: term === 'other' ? String(existing.months) : '',
     notes: existing.notes ?? '',

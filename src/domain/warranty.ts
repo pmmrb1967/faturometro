@@ -4,7 +4,9 @@
  * used good). The end date, the state, the dates that matter before it, and
  * the alerts. Pure: no React, no database.
  */
-import type { Warranty } from './types';
+import type { HouseholdItem, ItemWithWarranty } from './types';
+
+type WarrantyDates = Pick<ItemWithWarranty, 'deliveryDate' | 'months'>;
 
 /** Months of the legal warranty (DL 84/2021, art. 12.º, n.os 1 e 3). */
 export const WARRANTY_MONTHS = { new: 36, usedAgreed: 18 } as const;
@@ -64,12 +66,19 @@ export function addMonthsToDate(date: string, months: number): string {
     .slice(0, 10);
 }
 
-export function warrantyEnd(warranty: Pick<Warranty, 'deliveryDate' | 'months'>): string {
+/** Whether the item has a warranty recorded (both its delivery date and its term). */
+export function hasWarranty<T extends Pick<HouseholdItem, 'deliveryDate' | 'months'>>(
+  item: T,
+): item is T & WarrantyDates {
+  return typeof item.deliveryDate === 'string' && typeof item.months === 'number';
+}
+
+export function warrantyEnd(warranty: WarrantyDates): string {
   return addMonthsToDate(warranty.deliveryDate, warranty.months);
 }
 
 export function warrantyStatus(
-  warranty: Pick<Warranty, 'deliveryDate' | 'months'>,
+  warranty: WarrantyDates,
   today: string,
 ): WarrantyStatus {
   const endDate = warrantyEnd(warranty);
@@ -90,7 +99,7 @@ export interface WarrantyMilestone {
 }
 
 /** Which legal term a warranty has: the law's two, or one the user wrote (a brand's). */
-export function warrantyTerm(warranty: Pick<Warranty, 'months'>): 'new' | 'usedAgreed' | 'other' {
+export function warrantyTerm(warranty: Pick<WarrantyDates, 'months'>): 'new' | 'usedAgreed' | 'other' {
   if (warranty.months === WARRANTY_MONTHS.new) return 'new';
   if (warranty.months === WARRANTY_MONTHS.usedAgreed) return 'usedAgreed';
   return 'other';
@@ -106,7 +115,7 @@ function addDays(date: string, days: number): string {
  * of a term the user wrote), and the last day.
  */
 export function warrantyMilestones(
-  warranty: Pick<Warranty, 'deliveryDate' | 'months'>,
+  warranty: WarrantyDates,
 ): WarrantyMilestone[] {
   const term = warrantyTerm(warranty);
   const end: WarrantyMilestone = { kind: 'end', date: warrantyEnd(warranty) };
@@ -121,17 +130,29 @@ export function warrantyMilestones(
   ];
 }
 
-/** Still running first, the closest end first; ended ones last, the latest first. */
-export function sortWarranties<T extends Pick<Warranty, 'deliveryDate' | 'months'>>(
-  warranties: readonly T[],
-  today: string,
-): T[] {
-  return [...warranties].sort((a, b) => {
+/**
+ * Items in use with a warranty still running first, the closest end first; then
+ * those whose warranty ended, the latest first; then those without a warranty
+ * recorded, by name; retired items last, the most recently retired first.
+ */
+export function sortWarranties<
+  T extends Pick<HouseholdItem, 'deliveryDate' | 'months' | 'product' | 'retiredOn'>,
+>(items: readonly T[], today: string): T[] {
+  const rank = (item: T): number => {
+    if (item.retiredOn) return 3;
+    if (!hasWarranty(item)) return 2;
+    return warrantyEnd(item) < today ? 1 : 0;
+  };
+  return [...items].sort((a, b) => {
+    const rankA = rank(a);
+    const rankB = rank(b);
+    if (rankA !== rankB) return rankA - rankB;
+    if (rankA === 3) return (b.retiredOn ?? '').localeCompare(a.retiredOn ?? '');
+    if (rankA === 2 || !hasWarranty(a) || !hasWarranty(b)) {
+      return a.product.localeCompare(b.product, 'pt');
+    }
     const endA = warrantyEnd(a);
     const endB = warrantyEnd(b);
-    const endedA = endA < today;
-    const endedB = endB < today;
-    if (endedA !== endedB) return endedA ? 1 : -1;
-    return endedA ? endB.localeCompare(endA) : endA.localeCompare(endB);
+    return rankA === 1 ? endB.localeCompare(endA) : endA.localeCompare(endB);
   });
 }

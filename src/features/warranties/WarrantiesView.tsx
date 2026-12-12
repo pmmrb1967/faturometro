@@ -1,8 +1,13 @@
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Field } from '../../components/Field';
 import type { DocumentSyncState } from '../../db/schema';
 import type { Warranty } from '../../domain/types';
-import { warrantyMilestones, warrantyStatus, warrantyTerm } from '../../domain/warranty';
+import {
+  hasWarranty,
+  warrantyMilestones,
+  warrantyStatus,
+  warrantyTerm,
+} from '../../domain/warranty';
 import { t } from '../../i18n/pt-PT';
 import { formatIsoDate } from '../../lib/dates';
 import { centsToPtInput, formatCents, parsePtAmount } from '../../lib/money';
@@ -116,6 +121,25 @@ function WarrantyItem({
   const { session } = useSession();
   const [confirming, setConfirming] = useState(false);
   if (!session) return null;
+  // Items without a warranty (or retired) come from a newer version of the app:
+  // shown plainly, and changed only there.
+  if (warranty.retiredOn || !hasWarranty(warranty)) {
+    return (
+      <PlainItem warranty={warranty} state={state}>
+        {confirming ? (
+          <ConfirmRemove
+            product={warranty.product}
+            onConfirm={() => void removeWarranty(session.repos, warranty.id)}
+            onCancel={() => setConfirming(false)}
+          />
+        ) : (
+          <div className="month-actions">
+            <RemoveButton product={warranty.product} onClick={() => setConfirming(true)} />
+          </div>
+        )}
+      </PlainItem>
+    );
+  }
   const status = warrantyStatus(warranty, date);
   const end = formatIsoDate(status.endDate);
   const term = warrantyTerm(warranty);
@@ -161,8 +185,12 @@ function WarrantyItem({
           <dd>
             {term === 'other' ? copy.termLabels.other(warranty.months) : copy.termLabels[term]}
           </dd>
-          <dt>{copy.detailPurchase}</dt>
-          <dd>{formatIsoDate(warranty.purchaseDate)}</dd>
+          {warranty.purchaseDate && (
+            <>
+              <dt>{copy.detailPurchase}</dt>
+              <dd>{formatIsoDate(warranty.purchaseDate)}</dd>
+            </>
+          )}
           <dt>{copy.detailDelivery}</dt>
           <dd>{formatIsoDate(warranty.deliveryDate)}</dd>
           {warranty.priceCents !== undefined && (
@@ -202,37 +230,88 @@ function WarrantyItem({
         <OriginalButton fileHash={warranty.fileHash} state={state} />
       )}
       {confirming ? (
-        <div className="month-confirm" role="alert">
-          <p>{copy.confirmRemove(warranty.product)}</p>
-          <div className="month-actions">
-            <button
-              type="button"
-              className="action-secondary danger"
-              onClick={() => void removeWarranty(session.repos, warranty.id)}
-            >
-              {copy.confirm}
-            </button>
-            <button type="button" className="action-secondary" onClick={() => setConfirming(false)}>
-              {copy.cancel}
-            </button>
-          </div>
-        </div>
+        <ConfirmRemove
+          product={warranty.product}
+          onConfirm={() => void removeWarranty(session.repos, warranty.id)}
+          onCancel={() => setConfirming(false)}
+        />
       ) : (
         <div className="month-actions">
           <button type="button" className="action-secondary" onClick={onEdit}>
             {copy.edit}
           </button>
-          <button
-            type="button"
-            className="action-secondary danger"
-            aria-label={`${copy.remove}: ${warranty.product}`}
-            onClick={() => setConfirming(true)}
-          >
-            {copy.remove}
-          </button>
+          <RemoveButton product={warranty.product} onClick={() => setConfirming(true)} />
         </div>
       )}
     </li>
+  );
+}
+
+/** An item without a warranty recorded, or retired: name, state and its invoice. */
+function PlainItem({
+  warranty,
+  state,
+  children,
+}: {
+  warranty: Warranty;
+  state: DocumentSyncState | undefined;
+  children: ReactNode;
+}) {
+  const retired = warranty.retiredOn !== undefined;
+  return (
+    <li className={`list-item warranty-card ${retired ? 'is-retired' : 'is-none'}`}>
+      <div className="warranty-head">
+        <strong>{warranty.product}</strong>
+        {warranty.seller && <span className="meta">{warranty.seller}</span>}
+      </div>
+      <span className="list-badge warranty-badge">
+        {retired ? copy.states.retired : copy.states.none}
+      </span>
+      {warranty.retiredOn && (
+        <p className="warranty-when">{copy.retiredOn(formatIsoDate(warranty.retiredOn))}</p>
+      )}
+      {warranty.fileHash && state && state !== 'gone' && (
+        <OriginalButton fileHash={warranty.fileHash} state={state} />
+      )}
+      {children}
+    </li>
+  );
+}
+
+function ConfirmRemove({
+  product,
+  onConfirm,
+  onCancel,
+}: {
+  product: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div className="month-confirm" role="alert">
+      <p>{copy.confirmRemove(product)}</p>
+      <div className="month-actions">
+        <button type="button" className="action-secondary danger" onClick={onConfirm}>
+          {copy.confirm}
+        </button>
+        <button type="button" className="action-secondary" onClick={onCancel}>
+          {copy.cancel}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function RemoveButton({ product, onClick }: { product: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      className="action-secondary danger"
+      aria-label={`${copy.remove}: ${product}`}
+      onClick={onClick}
+    >
+      {copy.remove}
+    </button>
   );
 }
 

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { GroupBlock } from '../../components/GroupBlock';
-import { warrantyStatus } from '../../domain/warranty';
+import { hasWarranty, warrantyStatus } from '../../domain/warranty';
 import { t } from '../../i18n/pt-PT';
 import { formatIsoDate } from '../../lib/dates';
 import { today } from '../alerts/refresh';
@@ -37,16 +37,20 @@ export function WarrantyDocuments() {
         </p>
         <ul className="list">
           {withDocument.map((warranty) => {
-            const status = warrantyStatus(warranty, date);
-            const end = formatIsoDate(status.endDate);
+            const status = hasWarranty(warranty) ? warrantyStatus(warranty, date) : null;
+            const end = status ? formatIsoDate(status.endDate) : '';
             return (
               <li key={warranty.id} className="list-item warranty-document">
                 <strong>{warranty.product}</strong>
                 <span className="meta">
                   {[
                     warranty.seller,
-                    formatIsoDate(warranty.purchaseDate),
-                    status.state === 'ended' ? copy.endedOn(end) : copy.until(end),
+                    warranty.purchaseDate && formatIsoDate(warranty.purchaseDate),
+                    !status
+                      ? copy.states.none
+                      : status.state === 'ended'
+                        ? copy.endedOn(end)
+                        : copy.until(end),
                   ]
                     .filter(Boolean)
                     .join(' · ')}

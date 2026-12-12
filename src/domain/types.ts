@@ -340,27 +340,68 @@ export interface SpendingTransaction extends SyncMeta {
   createdAt: IsoDateTime;
 }
 
+export type ItemCategory =
+  | 'large_appliance'
+  | 'small_appliance'
+  | 'electronics'
+  | 'computing'
+  | 'furniture'
+  | 'other';
+
+export type RetiredReason = 'broken' | 'sold' | 'given' | 'other';
+
+/** A photo of a household item, kept in `documents` (encrypted, like invoices). */
+export interface ItemPhoto {
+  fileHash: string;
+  kind: 'item' | 'label' | 'other';
+  /** When it was taken: EXIF DateTimeOriginal, else the file's date. */
+  takenAt?: IsoDateTime;
+  takenAtSource?: 'exif' | 'file';
+}
+
 /**
- * Legal warranty of something bought (an appliance, works): from the day it was
- * delivered, for `months` (DL 84/2021: 36, or 18 agreed for a used good;
- * docs/garantias.md). The invoice or receipt is kept in `documents` by `fileHash`.
+ * Something the household owns (an appliance, works, furniture), kept until the
+ * user retires or deletes it, with photos for the home insurance. It may have a
+ * legal warranty: from the day it was delivered, for `months` (DL 84/2021: 36,
+ * or 18 agreed for a used good; docs/garantias.md). `deliveryDate` and `months`
+ * are both present (a warranty) or both absent (none recorded). Stored in the
+ * table `warranties`. The invoice or receipt is kept in `documents` by `fileHash`.
  */
-export interface Warranty extends SyncMeta {
+export interface HouseholdItem extends SyncMeta {
   product: string;
+  category?: ItemCategory;
+  brand?: string;
+  model?: string;
+  serialNumber?: string;
+  /** Where it is (Cozinha, Sala…), free text. */
+  room?: string;
   /** Shop or company that sold it (optional). */
   seller?: string;
-  purchaseDate: IsoDate;
+  /** Absent for an old item whose date is not known. */
+  purchaseDate?: IsoDate;
   /** The warranty runs from this day. */
-  deliveryDate: IsoDate;
-  months: number;
+  deliveryDate?: IsoDate;
+  months?: number;
   priceCents?: Cents;
+  /** The user's own estimate of what it is worth today (never computed by the app). */
+  currentValueCents?: Cents;
   /** File of the invoice or receipt, in `documents`. */
   fileHash?: string;
+  photos?: ItemPhoto[];
   /** The one-off expense it came from, if any. */
   transactionId?: string;
   notes?: string;
+  /** No longer in use (broken, sold, given away). */
+  retiredOn?: IsoDate;
+  retiredReason?: RetiredReason;
   createdAt: IsoDateTime;
 }
+
+/** A household item with a warranty recorded. */
+export type ItemWithWarranty = HouseholdItem & { deliveryDate: IsoDate; months: number };
+
+/** @deprecated Use {@link HouseholdItem}; kept while the code moves to the new name. */
+export type Warranty = HouseholdItem;
 
 export type IncomeKind = 'salary' | 'rent' | 'interest' | 'dividends' | 'bonus' | 'other';
 

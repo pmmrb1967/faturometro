@@ -916,7 +916,14 @@ export const t = {
     remove: 'Apagar',
     confirmRemove: (product: string) => `Apagar a garantia de "${product}"?`,
     confirm: 'Apagar de vez',
-    states: { active: 'Dentro da garantia', ending: 'A terminar', ended: 'Terminada' },
+    states: {
+      active: 'Dentro da garantia',
+      ending: 'A terminar',
+      ended: 'Terminada',
+      none: 'Sem garantia registada',
+      retired: 'Retirado',
+    },
+    retiredOn: (date: string) => `Retirado a ${date}.`,
     until: (date: string) => `Até ${date}.`,
     endedOn: (date: string) => `Terminou a ${date}.`,
     daysLeft: (days: number) =>
