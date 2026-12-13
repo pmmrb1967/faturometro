@@ -2,6 +2,7 @@
  * Photos of household items: made smaller on the device (no GPS), dated from
  * the camera when it says so, kept encrypted in `documents` like invoices.
  */
+import type { CropRect } from '../../lib/crop';
 import type { Repositories } from '../../db/repositories';
 import type { HouseholdItem, ItemPhoto } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
@@ -19,11 +20,18 @@ export interface PreparedPhoto {
   takenAtSource?: ItemPhoto['takenAtSource'];
 }
 
-/** Reads the date first (re-encoding drops it), then makes the photo smaller. */
-export async function preparePhoto(file: File, kind: ItemPhoto['kind']): Promise<PreparedPhoto> {
+/**
+ * Reads the date first (re-encoding drops it), then makes the photo smaller,
+ * keeping only `crop` when the person cut it.
+ */
+export async function preparePhoto(
+  file: File,
+  kind: ItemPhoto['kind'],
+  crop?: CropRect,
+): Promise<PreparedPhoto> {
   const original = new Uint8Array(await file.arrayBuffer());
   const fromExif = readExifDate(original);
-  const bytes = await shrinkImage(file);
+  const bytes = await shrinkImage(file, crop);
   if (fromExif) return { bytes, kind, takenAt: fromExif, takenAtSource: 'exif' };
   if (file.lastModified > 0) {
     return {

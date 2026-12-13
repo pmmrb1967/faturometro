@@ -972,6 +972,23 @@ export const t = {
       pending: (n: number) =>
         n === 1 ? '1 fotografia, guardada com o bem' : `${n} fotografias, guardadas com o bem`,
       dropPending: 'Não guardar',
+      crop: {
+        title: 'Recortar a fotografia',
+        hint: 'Arrasta os cantos da moldura (ou a moldura inteira) para ficares só com o que interessa, por exemplo a etiqueta.',
+        photoAlt: 'A fotografia a recortar',
+        frame: 'Parte a guardar. Usa as setas para a mover.',
+        corners: {
+          nw: 'Canto de cima, à esquerda. Usa as setas para o mover.',
+          ne: 'Canto de cima, à direita. Usa as setas para o mover.',
+          sw: 'Canto de baixo, à esquerda. Usa as setas para o mover.',
+          se: 'Canto de baixo, à direita. Usa as setas para o mover.',
+        },
+        keepCrop: 'Guardar o recorte',
+        keepWhole: 'Guardar inteira',
+        reset: 'Repor',
+        cannotShow:
+          'Não é possível mostrar esta fotografia para a recortar. Podes guardá-la inteira.',
+      },
     },
     detailCategory: 'Categoria',
     detailBrand: 'Marca',

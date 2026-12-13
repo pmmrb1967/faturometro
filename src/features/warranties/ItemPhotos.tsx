@@ -3,8 +3,10 @@ import { SelectField } from '../../components/Field';
 import { useReadOnly } from '../share/read-only';
 import type { HouseholdItem, ItemPhoto } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
+import type { CropRect } from '../../lib/crop';
 import { UnreadableImageError } from '../../lib/image';
 import { useSession } from '../auth/session-context';
+import { PhotoCropper } from './PhotoCropper';
 import { useBytesUrl, usePhotoUrl } from './photo-url';
 import {
   addPhotos,
@@ -31,7 +33,10 @@ function Thumb({ photo, label, onOpen }: { photo: ItemPhoto; label: string; onOp
   );
 }
 
-/** Two ways in: the camera (phones) or photos already on the device, several at once. */
+/**
+ * Two ways in: the camera (phones) or photos already on the device, several at
+ * once. A single photo (always the case with the camera) can be cut first.
+ */
 export function PhotoPicker({
   id,
   busy,
@@ -39,15 +44,23 @@ export function PhotoPicker({
 }: {
   id: string;
   busy: boolean;
-  onPicked: (files: File[], kind: ItemPhoto['kind']) => void;
+  onPicked: (files: File[], kind: ItemPhoto['kind'], crop?: CropRect) => void;
 }) {
   const [kind, setKind] = useState<ItemPhoto['kind']>('item');
+  /** The single photo waiting to be cut, with an object URL to show it. */
+  const [toCrop, setToCrop] = useState<{ file: File; url: string } | null>(null);
+  const closeCropper = () => {
+    if (toCrop) URL.revokeObjectURL(toCrop.url);
+    setToCrop(null);
+  };
   const camera = useRef<HTMLInputElement>(null);
   const gallery = useRef<HTMLInputElement>(null);
   const picked = (input: HTMLInputElement) => {
     const files = [...(input.files ?? [])];
     input.value = '';
-    if (files.length > 0) onPicked(files, kind);
+    const [only] = files;
+    if (files.length === 1 && only) setToCrop({ file: only, url: URL.createObjectURL(only) });
+    else if (files.length > 1) onPicked(files, kind);
   };
   return (
     <div className="item-photo-picker">
@@ -100,14 +113,28 @@ export function PhotoPicker({
       <p className="field-hint">
         {copy.hint} {copy.quotaHint}
       </p>
+      {toCrop && (
+        <PhotoCropper
+          url={toCrop.url}
+          onDone={(crop) => {
+            closeCropper();
+            onPicked([toCrop.file], kind, crop);
+          }}
+          onCancel={closeCropper}
+        />
+      )}
     </div>
   );
 }
 
 /** Prepares the files one by one; an unreadable one stops with its message. */
-async function prepareAll(files: File[], kind: ItemPhoto['kind']): Promise<PreparedPhoto[]> {
+async function prepareAll(
+  files: File[],
+  kind: ItemPhoto['kind'],
+  crop?: CropRect,
+): Promise<PreparedPhoto[]> {
   const prepared: PreparedPhoto[] = [];
-  for (const file of files) prepared.push(await preparePhoto(file, kind));
+  for (const file of files) prepared.push(await preparePhoto(file, kind, crop));
   return prepared;
 }
 
@@ -127,11 +154,11 @@ export function ItemPhotos({ item }: { item: HouseholdItem }) {
   const repos = session.repos;
   const photos = item.photos ?? [];
 
-  async function add(files: File[], kind: ItemPhoto['kind']) {
+  async function add(files: File[], kind: ItemPhoto['kind'], crop?: CropRect) {
     setBusy(true);
     setProblem(undefined);
     try {
-      await addPhotos(repos, item, await prepareAll(files, kind));
+      await addPhotos(repos, item, await prepareAll(files, kind, crop));
       setAdding(false);
     } catch (error) {
       setProblem(problemOf(error));
@@ -156,7 +183,11 @@ export function ItemPhotos({ item }: { item: HouseholdItem }) {
       )}
       {readOnly ? null : adding ? (
         <>
-          <PhotoPicker id={item.id} busy={busy} onPicked={(files, kind) => void add(files, kind)} />
+          <PhotoPicker
+            id={item.id}
+            busy={busy}
+            onPicked={(files, kind, crop) => void add(files, kind, crop)}
+          />
           <button type="button" className="link-button" onClick={() => setAdding(false)}>
             {t.warranties.cancel}
           </button>
@@ -318,11 +349,11 @@ export function PendingPhotos({
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string>();
 
-  async function add(files: File[], kind: ItemPhoto['kind']) {
+  async function add(files: File[], kind: ItemPhoto['kind'], crop?: CropRect) {
     setBusy(true);
     setProblem(undefined);
     try {
-      onChange([...photos, ...(await prepareAll(files, kind))]);
+      onChange([...photos, ...(await prepareAll(files, kind, crop))]);
     } catch (error) {
       setProblem(problemOf(error));
     } finally {
@@ -347,7 +378,11 @@ export function PendingPhotos({
           </div>
         </>
       )}
-      <PhotoPicker id={id} busy={busy} onPicked={(files, kind) => void add(files, kind)} />
+      <PhotoPicker
+        id={id}
+        busy={busy}
+        onPicked={(files, kind, crop) => void add(files, kind, crop)}
+      />
       {busy && <p role="status">{copy.preparing}</p>}
       {problem && (
         <p className="ingest-problem" role="alert">

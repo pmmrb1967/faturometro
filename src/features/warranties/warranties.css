@@ -242,8 +242,14 @@
   gap: 8px;
 }
 
-.photo-viewer-head .meta {
+.photo-viewer-head strong {
   flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.photo-viewer-head .meta {
+  white-space: nowrap;
 }
 
 .photo-viewer-image {
@@ -266,4 +272,86 @@
 
 .item-photo-row:has(.item-photo-pending) {
   column-gap: 16px;
+}
+
+/* Cutting a photo right after it is taken: a frame with four corners over it. */
+.photo-crop-area {
+  display: grid;
+  place-items: center;
+  padding: 8px;
+  background: var(--tint);
+  border-radius: 8px;
+}
+
+.photo-crop-stage {
+  position: relative;
+  max-width: 100%;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.photo-crop-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: 60vh;
+  pointer-events: none;
+}
+
+.photo-crop-frame {
+  position: absolute;
+  box-sizing: border-box;
+  border: 2px solid var(--surface);
+  outline: 1px solid var(--text);
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--text) 55%, transparent);
+  cursor: move;
+}
+
+.photo-crop-frame:focus-visible {
+  outline: 2px solid var(--accent);
+}
+
+/* A large invisible target for the finger, with a small square drawn in it. */
+.photo-crop-handle {
+  position: absolute;
+  width: 36px;
+  height: 36px;
+  touch-action: none;
+}
+
+.photo-crop-handle::after {
+  position: absolute;
+  inset: 10px;
+  content: '';
+  background: var(--surface);
+  border: 2px solid var(--accent);
+  border-radius: 3px;
+}
+
+.photo-crop-handle:focus-visible::after {
+  background: var(--accent);
+}
+
+.photo-crop-nw {
+  top: -18px;
+  left: -18px;
+  cursor: nwse-resize;
+}
+
+.photo-crop-ne {
+  top: -18px;
+  right: -18px;
+  cursor: nesw-resize;
+}
+
+.photo-crop-sw {
+  bottom: -18px;
+  left: -18px;
+  cursor: nesw-resize;
+}
+
+.photo-crop-se {
+  right: -18px;
+  bottom: -18px;
+  cursor: nwse-resize;
 }

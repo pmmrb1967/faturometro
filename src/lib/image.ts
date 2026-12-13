@@ -1,3 +1,5 @@
+import { cropPixels, isFullCrop, type CropRect } from './crop';
+
 /**
  * Photos made smaller on the device before they are kept: the longest side at
  * most {@link MAX_SIDE} pixels, as JPEG. Re-encoding drops every EXIF tag,
@@ -32,9 +34,9 @@ export class UnreadableImageError extends Error {
 
 /**
  * Re-encodes an image as JPEG within {@link MAX_SIDE}, turned upright as the
- * camera said (EXIF orientation). Browser only.
+ * camera said (EXIF orientation), keeping only `crop` when given. Browser only.
  */
-export async function shrinkImage(file: Blob): Promise<Uint8Array<ArrayBuffer>> {
+export async function shrinkImage(file: Blob, crop?: CropRect): Promise<Uint8Array<ArrayBuffer>> {
   let bitmap: ImageBitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
@@ -42,13 +44,27 @@ export async function shrinkImage(file: Blob): Promise<Uint8Array<ArrayBuffer>> 
     throw new UnreadableImageError();
   }
   try {
-    const size = fitWithin(bitmap.width, bitmap.height, MAX_SIDE);
+    const part =
+      crop && !isFullCrop(crop)
+        ? cropPixels(bitmap.width, bitmap.height, crop)
+        : { x: 0, y: 0, width: bitmap.width, height: bitmap.height };
+    const size = fitWithin(part.width, part.height, MAX_SIDE);
     const canvas = document.createElement('canvas');
     canvas.width = size.width;
     canvas.height = size.height;
     const context = canvas.getContext('2d');
     if (!context) throw new UnreadableImageError();
-    context.drawImage(bitmap, 0, 0, size.width, size.height);
+    context.drawImage(
+      bitmap,
+      part.x,
+      part.y,
+      part.width,
+      part.height,
+      0,
+      0,
+      size.width,
+      size.height,
+    );
     const blob = await new Promise<Blob | null>((resolve) =>
       canvas.toBlob(resolve, 'image/jpeg', JPEG_QUALITY),
     );
