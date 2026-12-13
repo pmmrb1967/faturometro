@@ -32,22 +32,58 @@ export class UnreadableImageError extends Error {
   }
 }
 
+/** A picture ready to draw on a canvas, with its size and how to let it go. */
+interface Drawable {
+  source: CanvasImageSource;
+  width: number;
+  height: number;
+  close: () => void;
+}
+
+/**
+ * Reads the image: as a bitmap, turned upright as the camera said; failing
+ * that (an SVG drawing, as in the demonstration), through an `<img>`.
+ */
+async function decode(file: Blob): Promise<Drawable> {
+  try {
+    const bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
+    return {
+      source: bitmap,
+      width: bitmap.width,
+      height: bitmap.height,
+      close: () => bitmap.close(),
+    };
+  } catch {
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      if (image.naturalWidth === 0 || image.naturalHeight === 0) throw new UnreadableImageError();
+      return {
+        source: image,
+        width: image.naturalWidth,
+        height: image.naturalHeight,
+        close: () => URL.revokeObjectURL(url),
+      };
+    } catch {
+      URL.revokeObjectURL(url);
+      throw new UnreadableImageError();
+    }
+  }
+}
+
 /**
  * Re-encodes an image as JPEG within {@link MAX_SIDE}, turned upright as the
  * camera said (EXIF orientation), keeping only `crop` when given. Browser only.
  */
 export async function shrinkImage(file: Blob, crop?: CropRect): Promise<Uint8Array<ArrayBuffer>> {
-  let bitmap: ImageBitmap;
-  try {
-    bitmap = await createImageBitmap(file, { imageOrientation: 'from-image' });
-  } catch {
-    throw new UnreadableImageError();
-  }
+  const picture = await decode(file);
   try {
     const part =
       crop && !isFullCrop(crop)
-        ? cropPixels(bitmap.width, bitmap.height, crop)
-        : { x: 0, y: 0, width: bitmap.width, height: bitmap.height };
+        ? cropPixels(picture.width, picture.height, crop)
+        : { x: 0, y: 0, width: picture.width, height: picture.height };
     const size = fitWithin(part.width, part.height, MAX_SIDE);
     const canvas = document.createElement('canvas');
     canvas.width = size.width;
@@ -55,7 +91,7 @@ export async function shrinkImage(file: Blob, crop?: CropRect): Promise<Uint8Arr
     const context = canvas.getContext('2d');
     if (!context) throw new UnreadableImageError();
     context.drawImage(
-      bitmap,
+      picture.source,
       part.x,
       part.y,
       part.width,
@@ -71,7 +107,7 @@ export async function shrinkImage(file: Blob, crop?: CropRect): Promise<Uint8Arr
     if (!blob) throw new UnreadableImageError();
     return new Uint8Array(await blob.arrayBuffer());
   } finally {
-    bitmap.close();
+    picture.close();
   }
 }
 

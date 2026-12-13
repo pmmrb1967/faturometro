@@ -82,6 +82,47 @@ export async function removePhoto(
   return saved;
 }
 
+/**
+ * Puts a new version of a photo (cut) in its place, with the same kind and
+ * date; the old file is freed when nothing else uses it.
+ */
+export async function replacePhoto(
+  repos: Repositories,
+  item: HouseholdItem,
+  fileHash: string,
+  bytes: Uint8Array<ArrayBuffer>,
+): Promise<HouseholdItem> {
+  const photos = item.photos ?? [];
+  const nextHash = await sha256Hex(bytes);
+  if (nextHash === fileHash || !photos.some((photo) => photo.fileHash === fileHash)) return item;
+  await repos.documents.put({ fileHash: nextHash, mime: 'image/jpeg', bytes });
+  // The same cut already kept on the item: one copy is enough.
+  const already = photos.some((photo) => photo.fileHash === nextHash);
+  const saved = await repos.warranties.put({
+    ...item,
+    photos: already
+      ? photos.filter((photo) => photo.fileHash !== fileHash)
+      : photos.map((photo) =>
+          photo.fileHash === fileHash ? { ...photo, fileHash: nextHash } : photo,
+        ),
+  });
+  await releaseDocuments(repos, [fileHash]);
+  return saved;
+}
+
+/** Cuts a photo already kept on the item (browser only: it is drawn again). */
+export async function cropPhoto(
+  repos: Repositories,
+  item: HouseholdItem,
+  fileHash: string,
+  crop: CropRect,
+): Promise<HouseholdItem> {
+  const kept = await repos.documents.getByFileHash(fileHash);
+  if (!kept) return item;
+  const bytes = await shrinkImage(new Blob([kept.bytes], { type: kept.mime }), crop);
+  return replacePhoto(repos, item, fileHash, bytes);
+}
+
 /** Changes what a photo shows (the item, its label, something else). */
 export async function setPhotoKind(
   repos: Repositories,

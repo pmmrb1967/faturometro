@@ -37,11 +37,14 @@ interface Drag {
  */
 export function PhotoCropper({
   url,
+  keepWhole = true,
   onDone,
   onCancel,
 }: {
   /** The photo as an object URL, made and revoked by whoever opens the cropper. */
   url: string;
+  /** Offers keeping the whole photo (a new one); a kept photo only has Cancel. */
+  keepWhole?: boolean;
   /** `crop` is left out when the whole photo is kept. */
   onDone: (crop?: CropRect) => void;
   onCancel: () => void;
@@ -107,7 +110,11 @@ export function PhotoCropper({
       ref={dialog}
       className="photo-viewer photo-cropper"
       aria-label={copy.title}
-      onClose={onCancel}
+      onClose={(event) => {
+        // A dialog around this one (the photo viewer) must not close with it.
+        event.stopPropagation();
+        onCancel();
+      }}
     >
       <div className="photo-viewer-head">
         <strong>{copy.title}</strong>
@@ -174,9 +181,11 @@ export function PhotoCropper({
             {copy.keepCrop}
           </button>
         )}
-        <button type="button" className="action-secondary" onClick={() => onDone()}>
-          {copy.keepWhole}
-        </button>
+        {keepWhole && (
+          <button type="button" className="action-secondary" onClick={() => onDone()}>
+            {copy.keepWhole}
+          </button>
+        )}
         {!unreadable && !isFullCrop(crop) && (
           <button type="button" className="action-secondary" onClick={() => setCrop(FULL_CROP)}>
             {copy.reset}

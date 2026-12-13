@@ -4,7 +4,7 @@ import { createRepositories, type Repositories } from '../../db/repositories';
 import { ProfileDb } from '../../db/schema';
 import { createAccountKeys, sha256Hex } from '../../lib/crypto';
 import { fitWithin, localDateTime } from '../../lib/image';
-import { addPhotos, photoDate, removePhoto, setPhotoKind } from './photos';
+import { addPhotos, photoDate, removePhoto, replacePhoto, setPhotoKind } from './photos';
 import { saveItem } from './save';
 
 let db: ProfileDb;
@@ -60,6 +60,38 @@ describe('addPhotos and removePhoto', () => {
     const none = await removePhoto(repos, fewer, second);
     expect(none.photos).toBeUndefined();
     expect((await repos.warranties.get(item.id))?.photos).toBeUndefined();
+  });
+});
+
+describe('replacePhoto', () => {
+  it('puts the cut photo in place, keeps kind and date, and frees the old file', async () => {
+    const item = await saveItem(repos, { details: { product: 'Frigorífico' }, warranty: null });
+    const withPhotos = await addPhotos(repos, item, [
+      { bytes: photo(1), kind: 'label', takenAt: '2026-01-02T10:00:00', takenAtSource: 'exif' },
+      { bytes: photo(2), kind: 'item' },
+    ]);
+    const first = await sha256Hex(photo(1));
+    const second = await sha256Hex(photo(2));
+    const cut = await sha256Hex(photo(3));
+
+    const replaced = await replacePhoto(repos, withPhotos, first, photo(3));
+    expect(replaced.photos).toEqual([
+      { fileHash: cut, kind: 'label', takenAt: '2026-01-02T10:00:00', takenAtSource: 'exif' },
+      { fileHash: second, kind: 'item' },
+    ]);
+    expect((await repos.warranties.get(item.id))?.photos?.[0]?.fileHash).toBe(cut);
+    expect((await repos.documents.getByFileHash(cut))?.mime).toBe('image/jpeg');
+    expect(await repos.documents.getByFileHash(first)).toBeUndefined();
+  });
+
+  it('keeps one copy when the cut is a photo the item already has', async () => {
+    const item = await saveItem(repos, { details: { product: 'Forno' }, warranty: null });
+    const withPhotos = await addPhotos(repos, item, [
+      { bytes: photo(1), kind: 'item' },
+      { bytes: photo(2), kind: 'label' },
+    ]);
+    const replaced = await replacePhoto(repos, withPhotos, await sha256Hex(photo(1)), photo(2));
+    expect(replaced.photos?.map((p) => p.kind)).toEqual(['label']);
   });
 });
 

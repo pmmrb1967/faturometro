@@ -973,6 +973,8 @@ export const t = {
         n === 1 ? '1 fotografia, guardada com o bem' : `${n} fotografias, guardadas com o bem`,
       dropPending: 'Não guardar',
       crop: {
+        open: 'Recortar',
+        saving: 'A guardar o recorte…',
         title: 'Recortar a fotografia',
         hint: 'Arrasta os cantos da moldura (ou a moldura inteira) para ficares só com o que interessa, por exemplo a etiqueta.',
         photoAlt: 'A fotografia a recortar',

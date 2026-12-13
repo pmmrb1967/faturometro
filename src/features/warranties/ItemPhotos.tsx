@@ -10,6 +10,7 @@ import { PhotoCropper } from './PhotoCropper';
 import { useBytesUrl, usePhotoUrl } from './photo-url';
 import {
   addPhotos,
+  cropPhoto,
   photoDate,
   preparePhoto,
   removePhoto,
@@ -230,6 +231,10 @@ function PhotoViewer({
   const dialog = useRef<HTMLDialogElement>(null);
   /** The photo whose removal waits for a yes (another photo shown cancels it). */
   const [confirming, setConfirming] = useState<string | null>(null);
+  /** The photo being cut, and whether its cut is being kept. */
+  const [cropping, setCropping] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [problem, setProblem] = useState<string>();
   const photos = item.photos ?? [];
   const photo = photos[index]!;
   const url = usePhotoUrl(photo.fileHash);
@@ -245,8 +250,12 @@ function PhotoViewer({
       ref={dialog}
       className="photo-viewer"
       aria-label={copy.viewerTitle(item.product)}
-      onClose={onClose}
+      // Only its own closing: the cropper's dialog, inside it, closes alone.
+      onClose={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
       onKeyDown={(event) => {
+        if (cropping) return;
         if (event.key === 'ArrowLeft' && index > 0) onIndex(index - 1);
         if (event.key === 'ArrowRight' && index < photos.length - 1) onIndex(index + 1);
       }}
@@ -283,6 +292,40 @@ function PhotoViewer({
             </option>
           ))}
         </SelectField>
+      )}
+      {!readOnly && url && (
+        <button
+          type="button"
+          className="action-secondary"
+          disabled={saving}
+          onClick={() => {
+            setProblem(undefined);
+            setCropping(photo.fileHash);
+          }}
+        >
+          {copy.crop.open}
+        </button>
+      )}
+      {saving && <p role="status">{copy.crop.saving}</p>}
+      {problem && (
+        <p className="ingest-problem" role="alert">
+          {problem}
+        </p>
+      )}
+      {cropping === photo.fileHash && url && (
+        <PhotoCropper
+          url={url}
+          keepWhole={false}
+          onDone={(crop) => {
+            setCropping(null);
+            if (!crop) return;
+            setSaving(true);
+            cropPhoto(repos, item, photo.fileHash, crop)
+              .catch((error: unknown) => setProblem(problemOf(error)))
+              .finally(() => setSaving(false));
+          }}
+          onCancel={() => setCropping(null)}
+        />
       )}
       <div className="month-actions">
         <button
