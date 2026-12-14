@@ -101,6 +101,59 @@ describe('annualUsage', () => {
   it('ignores invoices older than a year', () => {
     expect(annualUsage(INVOICES, READINGS, '2027-06-15')).toBeNull();
   });
+
+  describe('an invoice that settles earlier estimates (gas "acerto")', () => {
+    const estimated = (invoiceId: string, quantity: number, dateTo: string): Reading => ({
+      ...reading(invoiceId, undefined, quantity),
+      id: `${invoiceId}-${dateTo}`,
+      readingType: 'estimated',
+      dateTo,
+    });
+    const real = (invoiceId: string, quantity: number, dateTo: string): Reading => ({
+      ...estimated(invoiceId, quantity, dateTo),
+      readingType: 'real',
+    });
+    const GAS = [
+      invoice('g1', '2026-05-22', '2026-06-21'),
+      invoice('g2', '2026-06-22', '2026-07-21'),
+      invoice('g3', '2026-07-22', '2026-08-21'),
+    ];
+    // g3: a real reading for everything since the last real one, the estimates credited, then a new estimate.
+    const GAS_READINGS = [
+      estimated('g1', 86, '2026-06-21'),
+      estimated('g2', 73, '2026-07-21'),
+      real('g3', 327, '2026-08-05'),
+      estimated('g3', 33, '2026-08-21'),
+    ];
+
+    it('drops the estimates the real reading replaced', () => {
+      const usage = annualUsage(GAS, GAS_READINGS, '2026-10-14', new Set(['g3']));
+      expect(usage?.daysCovered).toBe(92);
+      expect(usage?.total).toBeCloseTo((360 * 365) / 92);
+    });
+
+    it('keeps every reading when no invoice settles estimates', () => {
+      expect(annualUsage(GAS, GAS_READINGS, '2026-10-14')?.total).toBeCloseTo((519 * 365) / 92);
+    });
+
+    it('keeps the estimates before the previous real reading', () => {
+      const readings = [
+        real('g1', 86, '2026-06-21'),
+        estimated('g2', 73, '2026-07-21'),
+        real('g3', 80, '2026-08-05'),
+        estimated('g3', 33, '2026-08-21'),
+      ];
+      const usage = annualUsage(GAS, readings, '2026-10-14', new Set(['g3']));
+      expect(usage?.total).toBeCloseTo(((86 + 80 + 33) * 365) / 92);
+    });
+
+    it('counts the days of a replaced invoice older than a year', () => {
+      // The real reading covers since g1, which ended more than a year before today.
+      const usage = annualUsage(GAS, GAS_READINGS, '2027-07-01', new Set(['g3']));
+      expect(usage?.daysCovered).toBe(92);
+      expect(usage?.total).toBeCloseTo((360 * 365) / 92);
+    });
+  });
 });
 
 describe('consumptionFor', () => {

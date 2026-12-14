@@ -24,27 +24,75 @@ export interface AnnualUsage {
   source?: { kind: 'eredes'; from: IsoDate; to: IsoDate; map: PeriodsMap };
 }
 
-/** Readings of invoices whose period ends in the last 12 months, scaled to a year. */
+/**
+ * Estimated readings that a later real reading replaced: an invoice that
+ * settles earlier estimates (e.g. Repsol gas, "Acerto") bills the real
+ * consumption since the previous real reading and credits the estimates
+ * billed meanwhile, so those estimates must not be counted again.
+ */
+function replacedEstimates(
+  invoices: readonly Invoice[],
+  readings: readonly Reading[],
+  settling: ReadonlySet<string>,
+): Set<Reading> {
+  const order = new Map(
+    [...invoices]
+      .sort((a, b) => a.periodEnd!.localeCompare(b.periodEnd!))
+      .map((invoice, index) => [invoice.id, index]),
+  );
+  const replaced = new Set<Reading>();
+  for (const id of settling) {
+    const position = order.get(id);
+    if (position === undefined) continue;
+    const before = readings.filter(
+      (reading) => (order.get(reading.invoiceId) ?? Infinity) < position,
+    );
+    const lastReal = before
+      .filter((reading) => reading.readingType !== 'estimated')
+      .reduce<string | null>(
+        (last, reading) => (last && last > reading.dateTo ? last : reading.dateTo),
+        null,
+      );
+    for (const reading of before) {
+      if (reading.readingType === 'estimated' && (!lastReal || reading.dateTo > lastReal)) {
+        replaced.add(reading);
+      }
+    }
+  }
+  return replaced;
+}
+
+/**
+ * Readings of invoices whose period ends in the last 12 months, scaled to a
+ * year. `settling`: invoices that settle earlier estimates (their lines have
+ * adjustments, gas-cost.ts hasEarlierAdjustments); the estimates they replace
+ * are left out and the days of those invoices counted, older ones included.
+ */
 export function annualUsage(
   invoices: Invoice[],
-  readings: Reading[],
+  allReadings: Reading[],
   today: string,
+  settling: ReadonlySet<string> = new Set(),
 ): AnnualUsage | null {
   const since = new Date(`${today}T00:00:00Z`);
   since.setUTCDate(since.getUTCDate() - YEAR);
-  const recent = invoices.filter(
-    (invoice) =>
-      invoice.periodStart &&
-      invoice.periodEnd &&
-      invoice.periodEnd > since.toISOString().slice(0, 10),
-  );
+  const from = since.toISOString().slice(0, 10);
+  const dated = invoices.filter((invoice) => invoice.periodStart && invoice.periodEnd);
+  const readings = allReadings.filter((reading) => reading.unit === 'kWh');
+  const recent = dated.filter((invoice) => invoice.periodEnd! > from);
   const ids = new Set(recent.map((invoice) => invoice.id));
-  const daysCovered = recent.reduce(
-    (sum, invoice) => sum + periodDays(invoice.periodStart!, invoice.periodEnd!),
-    0,
+  const replaced = replacedEstimates(
+    dated,
+    readings,
+    new Set([...settling].filter((id) => ids.has(id))),
   );
+  // The real reading also covers the days of the invoices whose estimates it replaced.
+  for (const reading of replaced) ids.add(reading.invoiceId);
+  const daysCovered = dated
+    .filter((invoice) => ids.has(invoice.id))
+    .reduce((sum, invoice) => sum + periodDays(invoice.periodStart!, invoice.periodEnd!), 0);
   const kwhReadings = readings.filter(
-    (reading) => ids.has(reading.invoiceId) && reading.unit === 'kWh',
+    (reading) => ids.has(reading.invoiceId) && !replaced.has(reading),
   );
   if (daysCovered === 0 || kwhReadings.length === 0) return null;
 

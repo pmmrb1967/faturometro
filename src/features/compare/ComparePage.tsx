@@ -42,6 +42,8 @@ interface Candidate {
   lines: InvoiceLine[];
   /** E-Redes export of the contract's CPE (electricity). */
   profile?: ConsumptionProfile;
+  /** Gas invoices that settle earlier estimates: the estimates they replace are not counted. */
+  settling: Set<string>;
 }
 
 function useOffers(): OffersFile | null | 'error' {
@@ -124,6 +126,16 @@ export function ComparePage() {
           }
         }
       }
+      // Gas: invoices that settle earlier estimates (their real reading replaces them).
+      const settling = new Set<string>();
+      if (contract.sector === 'gas') {
+        const linesByInvoice = await Promise.all(
+          dated.map((invoice) => session.repos.invoiceLines.findBy('invoiceId', invoice.id)),
+        );
+        dated.forEach((invoice, index) => {
+          if (hasEarlierAdjustments(linesByInvoice[index] ?? [])) settling.add(invoice.id);
+        });
+      }
       const provider = providers.find((item) => item.id === contract.providerId);
       const profile =
         contract.sector === 'electricity'
@@ -135,6 +147,7 @@ export function ComparePage() {
         readings,
         latest,
         lines,
+        settling,
         ...(provider ? { provider } : {}),
         ...(profile ? { profile } : {}),
       };
@@ -195,7 +208,7 @@ export function ComparePage() {
   }, [electricity, ready, data, date, periodsMap]);
 
   const gasUsage = useMemo(
-    () => (gas ? annualUsage(gas.invoices, gas.readings, date) : null),
+    () => (gas ? annualUsage(gas.invoices, gas.readings, date, gas.settling) : null),
     [gas, date],
   );
   const gasComparison = useMemo(() => {
