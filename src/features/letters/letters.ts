@@ -11,6 +11,7 @@ import type { Contract, InsuranceDetails, Sector } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
 import { formatIsoDate } from '../../lib/dates';
 import { formatCents, type Cents } from '../../lib/money';
+import { settlingInvoices } from '../compare/settling';
 import { findingText, latestAudit } from '../contracts/audit-view';
 import { getSettings } from '../settings/settings';
 
@@ -371,7 +372,12 @@ export async function loadLetterData(
     latestAudit(repos, contract),
     ENERGY.includes(contract.sector) ? repos.readings.findBy('contractId', contract.id) : [],
   ]);
-  const usage = annualUsage(invoices, readings, new Date().toISOString().slice(0, 10));
+  const usage = annualUsage(
+    invoices,
+    readings,
+    new Date().toISOString().slice(0, 10),
+    readings.length > 0 ? await settlingInvoices(repos, invoices) : new Set(),
+  );
   const auditDetails = audit?.audit.findings.map(findingText) ?? [];
   invoices.sort((a, b) => b.issueDate.localeCompare(a.issueDate));
   const own = alerts

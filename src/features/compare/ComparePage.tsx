@@ -24,6 +24,7 @@ import { BothSection } from './BothSection';
 import { recordCheaperOffer } from './cheaper-offer';
 import { ElectricitySection } from './ElectricitySection';
 import { GasSection } from './GasSection';
+import { settlingInvoices } from './settling';
 import { bothView, gasView } from './views';
 import './compare.css';
 
@@ -42,7 +43,7 @@ interface Candidate {
   lines: InvoiceLine[];
   /** E-Redes export of the contract's CPE (electricity). */
   profile?: ConsumptionProfile;
-  /** Gas invoices that settle earlier estimates: the estimates they replace are not counted. */
+  /** Invoices that settle earlier estimates: the estimates they replace are not counted. */
   settling: Set<string>;
 }
 
@@ -126,16 +127,8 @@ export function ComparePage() {
           }
         }
       }
-      // Gas: invoices that settle earlier estimates (their real reading replaces them).
-      const settling = new Set<string>();
-      if (contract.sector === 'gas') {
-        const linesByInvoice = await Promise.all(
-          dated.map((invoice) => session.repos.invoiceLines.findBy('invoiceId', invoice.id)),
-        );
-        dated.forEach((invoice, index) => {
-          if (hasEarlierAdjustments(linesByInvoice[index] ?? [])) settling.add(invoice.id);
-        });
-      }
+      // Invoices that settle earlier estimates (their real reading replaces them).
+      const settling = await settlingInvoices(session.repos, dated);
       const provider = providers.find((item) => item.id === contract.providerId);
       const profile =
         contract.sector === 'electricity'
@@ -187,7 +180,7 @@ export function ComparePage() {
     // The E-Redes export when it covers the last year (every cycle priced), else the invoices.
     const usage =
       (electricity.profile ? profileUsage(electricity.profile, periodsMap, date) : null) ??
-      annualUsage(electricity.invoices, electricity.readings, date);
+      annualUsage(electricity.invoices, electricity.readings, date, electricity.settling);
     if (!usage) return null;
     const meterCycle = electricity.contract.electricity.cycleType;
     return compareOffers({

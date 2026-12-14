@@ -147,6 +147,25 @@ describe('annualUsage', () => {
       expect(usage?.total).toBeCloseTo(((86 + 80 + 33) * 365) / 92);
     });
 
+    it('works by period for electricity (empty, full, peak)', () => {
+      const byPeriod = (reading: Reading, period: Reading['period']): Reading => ({
+        ...reading,
+        id: `${reading.id}-${period}`,
+        period,
+      });
+      const readings = [
+        byPeriod(estimated('g1', 50, '2026-06-21'), 'empty'),
+        byPeriod(estimated('g1', 90, '2026-06-21'), 'full'),
+        byPeriod(estimated('g2', 50, '2026-07-21'), 'empty'),
+        byPeriod(estimated('g2', 90, '2026-07-21'), 'full'),
+        byPeriod(real('g3', 160, '2026-08-21'), 'empty'),
+        byPeriod(real('g3', 260, '2026-08-21'), 'full'),
+      ];
+      const usage = annualUsage(GAS, readings, '2026-10-14', new Set(['g3']));
+      expect(usage?.byPeriod.empty).toBeCloseTo((160 * 365) / 92);
+      expect(usage?.byPeriod.full).toBeCloseTo((260 * 365) / 92);
+    });
+
     it('counts the days of a replaced invoice older than a year', () => {
       // The real reading covers since g1, which ended more than a year before today.
       const usage = annualUsage(GAS, GAS_READINGS, '2027-07-01', new Set(['g3']));
