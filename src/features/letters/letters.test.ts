@@ -267,6 +267,28 @@ describe('buildLetter', () => {
   });
 });
 
+describe('estimated reading letter with E-Redes', () => {
+  it('gives the billed and the recorded kWh of the invoice', () => {
+    const text = buildLetter(
+      'estimated_reading',
+      data({
+        contract: { sector: 'electricity', customerNumber: '123456' },
+        eredesMismatch: {
+          issueDate: '2026-11-12',
+          periodStart: '2026-10-10',
+          periodEnd: '2026-11-09',
+          billedKwh: 412,
+          eredesKwh: 298,
+        },
+      }),
+      TODAY,
+    ).text;
+    expect(text).toContain(
+      'A fatura de 12-11-2026, do período de 10-10-2026 a 09-11-2026, cobrou 412 kWh com base numa leitura estimada. Segundo os consumos registados pelo contador e disponibilizados pela E-Redes, o consumo real nesse período foi de 298 kWh.',
+    );
+  });
+});
+
 describe('loadLetterData', () => {
   let db: ProfileDb;
   let repos: Repositories;
@@ -307,6 +329,38 @@ describe('loadLetterData', () => {
       createdAt: `${issueDate}T10:00:00.000Z`,
     };
   }
+
+  it('takes the E-Redes numbers of the invoice in the link, or the newest', async () => {
+    const mismatch = (invoiceId: string, issueDate: string, billedKwh: number) =>
+      repos.alerts.put({
+        id: `c1:eredes_mismatch:${invoiceId}`,
+        updatedAt: `${issueDate}T10:00:00.000Z`,
+        createdAt: `${issueDate}T10:00:00.000Z`,
+        contractId: 'c1',
+        kind: 'eredes_mismatch',
+        severity: 'warning',
+        message: '',
+        data: {
+          invoiceId,
+          issueDate,
+          periodStart: '2026-09-01',
+          periodEnd: '2026-09-30',
+          billedKwh,
+          eredesKwh: 200,
+        },
+      });
+    await mismatch('a', '2026-10-01', 300);
+    await mismatch('b', '2026-11-01', 400);
+    const contract = (await repos.contracts.get('c1'))!;
+    expect((await loadLetterData(repos, contract)).eredesMismatch?.billedKwh).toBe(400);
+    expect((await loadLetterData(repos, contract, 'a')).eredesMismatch).toEqual({
+      issueDate: '2026-10-01',
+      periodStart: '2026-09-01',
+      periodEnd: '2026-09-30',
+      billedKwh: 300,
+      eredesKwh: 200,
+    });
+  });
 
   it('reads the provider, average, latest invoice and price increase', async () => {
     for (const [id, date, total] of [

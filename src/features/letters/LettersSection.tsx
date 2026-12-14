@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import { PRESCRIPTION_SOURCES } from '../../domain/prescription';
 import type { Contract } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
@@ -16,14 +17,32 @@ export function LettersSection({ contract }: { contract: Contract }) {
   const [letter, setLetter] = useState<{ kind: LetterKind; subject: string; text: string }>();
   const [copied, setCopied] = useState(false);
   const [recipient, setRecipient] = useState('');
-  if (!session) return null;
-  const { repos } = session;
+  const sectionRef = useRef<HTMLElement>(null);
+  // An alert's link (`?carta=estimated_reading&fatura=…`) opens that letter once.
+  const [searchParams] = useSearchParams();
+  const linkedKind = searchParams.get('carta');
+  const linkedInvoice = searchParams.get('fatura') ?? undefined;
+  const openedFromLink = useRef(false);
 
-  async function open(kind: LetterKind) {
-    const data = await loadLetterData(repos, contract);
+  async function open(kind: LetterKind, invoiceId?: string) {
+    if (!session) return;
+    const data = await loadLetterData(session.repos, contract, invoiceId);
     setLetter({ kind, ...buildLetter(kind, { ...data, recipient: recipient.trim() }, today()) });
     setCopied(false);
   }
+
+  useEffect(() => {
+    if (openedFromLink.current || !session || !linkedKind) return;
+    const kind = letterKinds(contract).find((item) => item === linkedKind);
+    if (!kind) return;
+    openedFromLink.current = true;
+    void loadLetterData(session.repos, contract, linkedInvoice).then((data) => {
+      setLetter({ kind, ...buildLetter(kind, data, today()) });
+      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }, [session, linkedKind, linkedInvoice, contract]);
+
+  if (!session) return null;
 
   /** The recipient's line in the header; whatever else the user edited stays. */
   function changeRecipient(next: string) {
@@ -47,7 +66,7 @@ export function LettersSection({ contract }: { contract: Contract }) {
     : undefined;
 
   return (
-    <section className="letters" aria-labelledby="letters-title">
+    <section ref={sectionRef} className="letters" aria-labelledby="letters-title">
       <h2 id="letters-title" className="section-title">
         {copy.title}
       </h2>

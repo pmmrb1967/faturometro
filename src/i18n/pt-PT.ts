@@ -2654,6 +2654,8 @@ export const t = {
         'As últimas faturas foram emitidas com leituras estimadas e não com a leitura real do contador.',
       estimatedLatest: (date: string, amount: string) =>
         `A mais recente, de ${date}, tem o valor de ${amount}.`,
+      eredesMismatch: (date: string, start: string, end: string, billed: string, eredes: string) =>
+        `A fatura de ${date}, do período de ${start} a ${end}, cobrou ${billed} kWh com base numa leitura estimada. Segundo os consumos registados pelo contador e disponibilizados pela E-Redes, o consumo real nesse período foi de ${eredes} kWh.`,
       estimatedAsk:
         'Peço que corrijam a faturação com base na leitura real e que emitam uma nova fatura. A leitura atual do contador é [LEITURA], em [DATA DA LEITURA]. Peço também que me informem quando será feita a próxima leitura real.',
       cancelStatement: (service: string) =>

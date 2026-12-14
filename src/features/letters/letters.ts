@@ -15,6 +15,7 @@ import { findingText, latestAudit } from '../contracts/audit-view';
 import { getSettings } from '../settings/settings';
 
 const copy = t.contracts.letters;
+const kwh = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
 
 export const LETTER_KINDS = [
   'renegotiate',
@@ -69,6 +70,14 @@ export interface LetterData {
   };
   /** From the estimated-readings alert. */
   estimatedCount?: number;
+  /** From the E-Redes mismatch alert: kWh billed on an estimated invoice and kWh recorded. */
+  eredesMismatch?: {
+    issueDate: string;
+    periodStart: string;
+    periodEnd: string;
+    billedKwh: number;
+    eredesKwh: number;
+  };
   /** What changed in the latest invoice (audit), one sentence each. */
   auditDetails?: string[];
   /** From the cheaper-offer alert. */
@@ -154,6 +163,17 @@ function bodyOf(kind: LetterKind, data: LetterData, today: string): string[] {
           latest &&
             copy.estimatedLatest(formatIsoDate(latest.issueDate), formatCents(latest.totalCents)),
         ),
+        ...(data.eredesMismatch
+          ? [
+              copy.eredesMismatch(
+                formatIsoDate(data.eredesMismatch.issueDate),
+                formatIsoDate(data.eredesMismatch.periodStart),
+                formatIsoDate(data.eredesMismatch.periodEnd),
+                kwh.format(data.eredesMismatch.billedKwh),
+                kwh.format(data.eredesMismatch.eredesKwh),
+              ),
+            ]
+          : []),
         copy.estimatedAsk,
       ];
     case 'block_extras':
@@ -213,8 +233,6 @@ function bodyOf(kind: LetterKind, data: LetterData, today: string): string[] {
       ];
   }
 }
-
-const kwh = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
 
 function insuranceLines(insurance: InsuranceDetails | undefined): string[] {
   if (!insurance) return [copy.quote.placeholderInsurance];
@@ -336,8 +354,15 @@ export function buildLetter(
   return { subject, text };
 }
 
-/** Gathers what the letters use from the stored contract, invoices, alerts and settings. */
-export async function loadLetterData(repos: Repositories, contract: Contract): Promise<LetterData> {
+/**
+ * Gathers what the letters use from the stored contract, invoices, alerts and
+ * settings. `invoiceId`: the invoice an alert's link points at (E-Redes mismatch).
+ */
+export async function loadLetterData(
+  repos: Repositories,
+  contract: Contract,
+  invoiceId?: string,
+): Promise<LetterData> {
   const [provider, invoices, alerts, settings, audit, readings] = await Promise.all([
     repos.providers.get(contract.providerId),
     repos.invoices.findBy('contractId', contract.id),
@@ -357,6 +382,10 @@ export async function loadLetterData(repos: Repositories, contract: Contract): P
   const increaseData = latestOf('price_increase');
   const increaseInvoice = invoices.find((invoice) => invoice.id === increaseData?.invoiceId);
   const estimated = latestOf('estimated_readings');
+  const mismatch = (
+    own.find((alert) => alert.kind === 'eredes_mismatch' && alert.data?.invoiceId === invoiceId) ??
+    own.find((alert) => alert.kind === 'eredes_mismatch')
+  )?.data;
   const offer = latestOf('cheaper_offer');
   const average = monthlyAverage(invoices);
   const latest = invoices[0];
@@ -404,6 +433,17 @@ export async function loadLetterData(repos: Repositories, contract: Contract): P
       : {}),
     ...(estimated && typeof estimated.count === 'number'
       ? { estimatedCount: estimated.count }
+      : {}),
+    ...(mismatch
+      ? {
+          eredesMismatch: {
+            issueDate: String(mismatch.issueDate ?? ''),
+            periodStart: String(mismatch.periodStart ?? ''),
+            periodEnd: String(mismatch.periodEnd ?? ''),
+            billedKwh: Number(mismatch.billedKwh ?? 0),
+            eredesKwh: Number(mismatch.eredesKwh ?? 0),
+          },
+        }
       : {}),
     ...(offer && typeof offer.savingCents === 'number'
       ? {
