@@ -15,3 +15,46 @@
 .eredes-steps li + li {
   margin-top: 4px;
 }
+
+.eredes-scroll {
+  overflow-x: auto;
+  margin-bottom: 8px;
+}
+
+.eredes-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+.eredes-table th,
+.eredes-table td {
+  padding: 8px 10px 8px 0;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--border);
+}
+
+.eredes-table thead th {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.eredes-table tbody th {
+  font-weight: 400;
+}
+
+.eredes-table tbody th .ingest-problem,
+.eredes-table tbody th .muted {
+  display: block;
+  margin: 2px 0 0;
+}
+
+.eredes-table td {
+  white-space: nowrap;
+  text-align: right;
+}
+
+.eredes-table thead th + th {
+  text-align: right;
+}

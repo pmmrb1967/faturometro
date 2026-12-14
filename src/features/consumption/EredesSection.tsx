@@ -7,6 +7,7 @@ import {
   profileSummary,
   sameSupplyPoint,
 } from '../../domain/consumption-profile';
+import { checkInvoices, periods2027Notice } from '../../domain/eredes-check';
 import type { Contract } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
 import { formatIsoDate } from '../../lib/dates';
@@ -18,6 +19,10 @@ import './eredes.css';
 const copy = t.contracts.eredes;
 const kwh = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
 const percent = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 1 });
+const signedKwh = new Intl.NumberFormat('pt-PT', {
+  maximumFractionDigits: 0,
+  signDisplay: 'exceptZero',
+});
 
 function errorText(error: EredesError, row = 0): string {
   const text = copy.errors[error];
@@ -39,9 +44,21 @@ export function EredesSection({ contract }: { contract: Contract }) {
     const profiles = await session.repos.consumptionProfiles.list();
     return profiles.find((item) => sameSupplyPoint(item.supplyPointId, contract.supplyPointId));
   }, [session, contract.supplyPointId]);
+  const checks = useLiveQuery(async () => {
+    if (!session || !profile) return [];
+    const invoices = await session.repos.invoices.findBy('contractId', contract.id);
+    const readings = await session.repos.readings.findBy('contractId', contract.id);
+    const lines = (
+      await Promise.all(
+        invoices.map((invoice) => session.repos.invoiceLines.findBy('invoiceId', invoice.id)),
+      )
+    ).flat();
+    return checkInvoices(invoices, readings, lines, profile);
+  }, [session, profile, contract.id]);
   if (!session) return null;
-  // Read only: what was imported, if anything; no import.
-  if (readOnly && !profile) return null;
+  const notice = periods2027Notice(contract, profile ?? undefined, today());
+  // Read only: what was imported and the 2027 notice, if any; no import.
+  if (readOnly && !profile && !notice) return null;
   const { repos } = session;
 
   async function importFile(event: ChangeEvent<HTMLInputElement>) {
@@ -124,6 +141,58 @@ export function EredesSection({ contract }: { contract: Contract }) {
               <li key={step}>{step}</li>
             ))}
           </ol>
+        </>
+      )}
+      {checks && checks.length > 0 && (
+        <>
+          <h3>{copy.invoicesTitle}</h3>
+          <div className="eredes-scroll">
+            <table className="eredes-table">
+              <thead>
+                <tr>
+                  <th scope="col">{copy.columns.period}</th>
+                  <th scope="col">{copy.columns.billed}</th>
+                  <th scope="col">{copy.columns.eredes}</th>
+                  <th scope="col">{copy.columns.difference}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {checks.map((check) => (
+                  <tr key={check.invoiceId}>
+                    <th scope="row">
+                      {formatIsoDate(check.periodStart)} – {formatIsoDate(check.periodEnd)}
+                      {check.estimated && <span className="muted">{copy.estimatedMark}</span>}
+                      {check.overbilled && (
+                        <span className="ingest-problem">{copy.overbilled}</span>
+                      )}
+                      {check.underbilled && (
+                        <span className="muted">
+                          {copy.catchUp(kwh.format(Math.abs(check.differenceKwh)))}
+                        </span>
+                      )}
+                    </th>
+                    <td>{kwh.format(check.billedKwh)} kWh</td>
+                    <td>{kwh.format(check.eredesKwh)} kWh</td>
+                    <td>{signedKwh.format(check.differenceKwh)} kWh</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted">{copy.invoicesNote}</p>
+        </>
+      )}
+      {notice && (
+        <>
+          <h3>{copy.periods2027Title}</h3>
+          <p>
+            {notice.cycleType === 'weekly' ? copy.periods2027Weekly : copy.periods2027Daily}
+            {notice.tri &&
+              ` ${notice.cycleType === 'weekly' ? copy.periods2027PeakWeekly : copy.periods2027PeakDaily}`}
+          </p>
+          {notice.kwhLeavingEmpty !== undefined && (
+            <p>{copy.periods2027Kwh(kwh.format(notice.kwhLeavingEmpty))}</p>
+          )}
         </>
       )}
       {!readOnly && (

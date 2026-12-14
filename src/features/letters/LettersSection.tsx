@@ -23,6 +23,7 @@ export function LettersSection({ contract }: { contract: Contract }) {
   const linkedKind = searchParams.get('carta');
   const linkedInvoice = searchParams.get('fatura') ?? undefined;
   const openedFromLink = useRef(false);
+  const scrollPending = useRef(false);
 
   async function open(kind: LetterKind, invoiceId?: string) {
     if (!session) return;
@@ -38,9 +39,20 @@ export function LettersSection({ contract }: { contract: Contract }) {
     openedFromLink.current = true;
     void loadLetterData(session.repos, contract, linkedInvoice).then((data) => {
       setLetter({ kind, ...buildLetter(kind, data, today()) });
-      sectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollPending.current = true;
     });
   }, [session, linkedKind, linkedInvoice, contract]);
+
+  // The sections above load on their own and push this one down: scroll once they settle.
+  useEffect(() => {
+    if (!letter || !scrollPending.current) return;
+    scrollPending.current = false;
+    const timer = window.setTimeout(
+      () => sectionRef.current?.scrollIntoView({ block: 'start' }),
+      400,
+    );
+    return () => window.clearTimeout(timer);
+  }, [letter]);
 
   if (!session) return null;
 

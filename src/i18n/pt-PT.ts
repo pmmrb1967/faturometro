@@ -2404,6 +2404,28 @@ export const t = {
       emptyShare: (now: string, next: string) =>
         `Na bi-horária (ciclo diário), ${now} % do teu consumo cai em vazio; com os horários de 2027, ${next} %.`,
       used: 'O comparador usa estes consumos em vez das faturas.',
+      periods2027Title: 'Horários de 2027',
+      periods2027Daily:
+        'No 2.º semestre de 2027 a E-Redes muda os horários do teu contador (avisa-te da data): o vazio passa a ser das 22:30 às 08:30. Se programas máquinas para as 22:00, muda-as para depois das 22:30.',
+      periods2027Weekly:
+        'No 2.º semestre de 2027 a E-Redes muda os horários do teu contador (avisa-te da data): nos dias úteis o vazio passa a ser das 00:30 às 07:30 e ao sábado deixa de haver vazio a partir das 17:00.',
+      periods2027PeakDaily: 'A ponta passa a ser das 17:30 às 21:30.',
+      periods2027PeakWeekly:
+        'Nos dias úteis, a ponta passa a ser das 17:00 às 22:00 no inverno e das 19:30 às 22:30 no verão.',
+      periods2027Kwh: (kwh: string) =>
+        `Com o teu consumo do último ano, cerca de ${kwh} kWh por ano deixariam de ser vazio.`,
+      invoicesTitle: 'Faturas e consumos da E-Redes',
+      invoicesNote:
+        'Só as faturas cujo período está todo no ficheiro. Numa fatura com leitura real, a diferença pode vir de acertos de meses anteriores.',
+      columns: {
+        period: 'Período',
+        billed: 'Faturado',
+        eredes: 'E-Redes',
+        difference: 'Diferença',
+      },
+      estimatedMark: 'leitura estimada',
+      overbilled: 'Cobrou mais do que a E-Redes registou: podes reclamar (carta abaixo).',
+      catchUp: (kwh: string) => `Vem aí um acerto de cerca de ${kwh} kWh.`,
       stale: (days: number) =>
         `Só ${days} dos últimos 365 dias têm consumos: o comparador volta a usar as faturas. Pede um ficheiro novo à E-Redes.`,
       imported: 'Consumos importados.',
