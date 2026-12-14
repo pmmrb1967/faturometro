@@ -1344,6 +1344,13 @@ export const t = {
         `${label}: a última fatura (${after}) está ${pct}% acima da média das três anteriores (${before}).`,
       unitPriceIncrease: (label: string, pct: string) =>
         `${label}: o preço da energia subiu ${pct}% em relação à fatura anterior.`,
+      eredesMismatch: (label: string, date: string, billed: string, eredes: string) =>
+        `${label}: a fatura de ${date} cobrou ${billed} kWh com leitura estimada, mas a E-Redes registou ${eredes} kWh no mesmo período. Podes reclamar.`,
+      periods2027: (label: string, weekly: boolean, kwh?: string) =>
+        (weekly
+          ? `${label}: no 2.º semestre de 2027 a E-Redes muda os horários do teu contador: nos dias úteis o vazio passa a ser das 00:30 às 07:30 e ao sábado deixa de haver vazio a partir das 17:00.`
+          : `${label}: no 2.º semestre de 2027 a E-Redes muda os horários do teu contador e o vazio passa a ser das 22:30 às 08:30. Se programas máquinas para as 22:00, muda-as para depois das 22:30.`) +
+        (kwh ? ` Com o teu consumo, cerca de ${kwh} kWh por ano deixariam de ser vazio.` : ''),
       estimatedReadings: (label: string, count: number) =>
         `${label}: ${count} faturas seguidas com leituras estimadas. Comunica uma leitura real para evitar acertos.`,
       oldCharges: (

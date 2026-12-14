@@ -6,6 +6,8 @@ import { formatIsoDate } from '../../lib/dates';
 import { formatCents } from '../../lib/money';
 import { getSettings } from '../settings/settings';
 
+const kwh = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
+
 export function today(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -39,6 +41,19 @@ export function alertMessage(alert: Pick<Alert, 'kind' | 'data'>, contract?: Con
     }
     case 'estimated_readings':
       return copy.estimatedReadings(label, number('count'));
+    case 'eredes_mismatch':
+      return copy.eredesMismatch(
+        label,
+        formatIsoDate(text('issueDate')),
+        kwh.format(number('billedKwh')),
+        kwh.format(number('eredesKwh')),
+      );
+    case 'periods_2027':
+      return copy.periods2027(
+        label,
+        text('cycleType') === 'weekly',
+        data.kwhLeavingEmpty ? kwh.format(number('kwhLeavingEmpty')) : undefined,
+      );
     case 'old_charges':
       return copy.oldCharges(
         label,
@@ -117,7 +132,7 @@ export function alertMessage(alert: Pick<Alert, 'kind' | 'data'>, contract?: Con
  * removed, and dismissed alerts are kept (so they do not come back).
  */
 export async function refreshAlerts(repos: Repositories, date = today()): Promise<void> {
-  const [contracts, invoices, lines, readings, payments, settings, existing, warranties] =
+  const [contracts, invoices, lines, readings, payments, settings, existing, warranties, profiles] =
     await Promise.all([
       repos.contracts.list(),
       repos.invoices.list(),
@@ -127,6 +142,7 @@ export async function refreshAlerts(repos: Repositories, date = today()): Promis
       getSettings(repos),
       repos.alerts.list(),
       repos.warranties.list(),
+      repos.consumptionProfiles.list(),
     ]);
   const contractById = new Map(contracts.map((contract) => [contract.id, contract]));
   const drafts = computeAlerts({
@@ -137,6 +153,7 @@ export async function refreshAlerts(repos: Repositories, date = today()): Promis
     payments,
     settings,
     warranties,
+    consumptionProfiles: profiles,
     today: date,
   });
   const wanted = new Map(drafts.map((draft) => [draft.key, draft]));

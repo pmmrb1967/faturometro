@@ -85,3 +85,36 @@ describe('invoice audit message', () => {
     );
   });
 });
+
+describe('E-Redes messages', () => {
+  it('says what was billed and what was recorded', async () => {
+    const { alertMessage } = await import('./refresh');
+    expect(
+      alertMessage(
+        {
+          kind: 'eredes_mismatch',
+          data: { issueDate: '2026-11-12', billedKwh: 1412, eredesKwh: 298 },
+        },
+        { label: 'Luz' } as never,
+      ),
+    ).toBe(
+      'Luz: a fatura de 12-11-2026 cobrou 1412 kWh com leitura estimada, mas a E-Redes registou 298 kWh no mesmo período. Podes reclamar.',
+    );
+  });
+
+  it('2027: the daily and weekly texts, with the kWh when known', async () => {
+    const { alertMessage } = await import('./refresh');
+    const luz = { label: 'Luz' } as never;
+    expect(
+      alertMessage(
+        { kind: 'periods_2027', data: { cycleType: 'daily', kwhLeavingEmpty: 183 } },
+        luz,
+      ),
+    ).toBe(
+      'Luz: no 2.º semestre de 2027 a E-Redes muda os horários do teu contador e o vazio passa a ser das 22:30 às 08:30. Se programas máquinas para as 22:00, muda-as para depois das 22:30. Com o teu consumo, cerca de 183 kWh por ano deixariam de ser vazio.',
+    );
+    expect(alertMessage({ kind: 'periods_2027', data: { cycleType: 'weekly' } }, luz)).toContain(
+      'nos dias úteis o vazio passa a ser das 00:30 às 07:30',
+    );
+  });
+});

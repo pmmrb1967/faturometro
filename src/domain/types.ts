@@ -232,7 +232,9 @@ export interface Alert extends SyncMeta {
     | 'social_tariff_suggestion'
     | 'direct_debit_soon'
     | 'warranty_ending'
-    | 'warranty_proof';
+    | 'warranty_proof'
+    | 'eredes_mismatch'
+    | 'periods_2027';
   severity: 'info' | 'warning';
   message: string;
   data?: Record<string, unknown>;
@@ -341,12 +343,7 @@ export interface SpendingTransaction extends SyncMeta {
 }
 
 export type ItemCategory =
-  | 'large_appliance'
-  | 'small_appliance'
-  | 'electronics'
-  | 'computing'
-  | 'furniture'
-  | 'other';
+  'large_appliance' | 'small_appliance' | 'electronics' | 'computing' | 'furniture' | 'other';
 
 export type RetiredReason = 'broken' | 'sold' | 'given' | 'other';
 

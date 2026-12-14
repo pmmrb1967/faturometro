@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { computeAlerts, invoiceRhythm, warrantyAlerts, type AlertInput } from './alerts';
-import type { Contract, Invoice, InvoiceLine, Reading } from './types';
+import type { ConsumptionProfile, Contract, Invoice, InvoiceLine, Reading } from './types';
 
 const META = { updatedAt: '2026-01-01T00:00:00.000Z' };
 
@@ -663,5 +663,110 @@ describe('warrantyAlerts', () => {
     ]);
     expect(warrantyAlerts([kettle], '2026-12-11')).toEqual([]);
     expect(warrantyAlerts([{ ...kettle, months: 60 }], '2026-11-25')).toEqual([]);
+  });
+});
+
+function eredesProfile(from: string, count: number): ConsumptionProfile {
+  const days: ConsumptionProfile['days'] = [];
+  const date = new Date(`${from}T00:00:00Z`);
+  for (let i = 0; i < count; i++) {
+    const split = { empty: 4000, full: 6000, peak: 0 };
+    days.push({
+      date: date.toISOString().slice(0, 10),
+      wh: 10_000,
+      split: {
+        'pre-2027': { daily: split, weekly: split },
+        '2027': { daily: split, weekly: split },
+      },
+    });
+    date.setUTCDate(date.getUTCDate() + 1);
+  }
+  return {
+    ...META,
+    id: 'p',
+    supplyPointId: 'PT0001',
+    dateFrom: days[0]!.date,
+    dateTo: days.at(-1)!.date,
+    days,
+    missingQuarters: 0,
+    importedAt: '2026-06-01T00:00:00.000Z',
+  };
+}
+
+describe('E-Redes check', () => {
+  const light = contract({ sector: 'electricity', label: 'Luz', supplyPointId: 'pt 0001' });
+  const may = {
+    ...invoice('m', '2026-06-05', 6000),
+    periodStart: '2026-05-01',
+    periodEnd: '2026-05-30',
+  };
+  const readings = [{ ...reading('m', 'estimated'), quantity: 412 }];
+  const profiles = [eredesProfile('2026-01-01', 200)];
+  const mismatches = (overrides: Partial<AlertInput>) =>
+    computeAlerts(
+      input({
+        contracts: [light],
+        invoices: [may],
+        readings,
+        consumptionProfiles: profiles,
+        today: '2026-06-15',
+        ...overrides,
+      }),
+    ).filter((alert) => alert.kind === 'eredes_mismatch');
+
+  it('alerts on a recent estimated invoice that bills more than E-Redes recorded', () => {
+    expect(mismatches({})).toEqual([
+      {
+        key: 'c1:eredes_mismatch:m',
+        contractId: 'c1',
+        kind: 'eredes_mismatch',
+        severity: 'warning',
+        data: {
+          invoiceId: 'm',
+          issueDate: '2026-06-05',
+          periodStart: '2026-05-01',
+          periodEnd: '2026-05-30',
+          billedKwh: 412,
+          eredesKwh: 300,
+        },
+      },
+    ]);
+  });
+
+  it('not after 60 days, nor for another CPE', () => {
+    expect(mismatches({ today: '2026-08-05' })).toEqual([]);
+    expect(
+      mismatches({ consumptionProfiles: [{ ...profiles[0]!, supplyPointId: 'PT0002' }] }),
+    ).toEqual([]);
+  });
+});
+
+describe('2027 time periods', () => {
+  const bi = contract({
+    sector: 'electricity',
+    label: 'Luz',
+    electricity: { powerKva: 6.9, cycle: 'bi', socialTariff: false },
+  });
+  const notices = (today: string, contracts = [bi]) =>
+    computeAlerts(input({ contracts, today })).filter((alert) => alert.kind === 'periods_2027');
+
+  it('shows from June to December 2027 for bi and tri-horária', () => {
+    expect(notices('2027-06-01')).toEqual([
+      {
+        key: 'c1:periods_2027',
+        contractId: 'c1',
+        kind: 'periods_2027',
+        severity: 'info',
+        data: { cycleType: 'daily', tri: false },
+      },
+    ]);
+    expect(notices('2027-12-31')).toHaveLength(1);
+    expect(notices('2027-05-31')).toEqual([]);
+    expect(notices('2028-01-01')).toEqual([]);
+  });
+
+  it('not for the simple tariff', () => {
+    const simple = { ...bi, electricity: { ...bi.electricity!, cycle: 'simple' as const } };
+    expect(notices('2027-07-01', [simple])).toEqual([]);
   });
 });

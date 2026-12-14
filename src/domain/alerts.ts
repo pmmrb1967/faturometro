@@ -4,6 +4,13 @@
  * Each alert has a stable key, so recomputing replaces it and a dismissed
  * alert stays dismissed.
  */
+import { sameSupplyPoint } from './consumption-profile';
+import {
+  checkInvoices,
+  periods2027Notice,
+  PERIODS_2027_ALERT_FROM,
+  PERIODS_2027_ALERT_TO,
+} from './eredes-check';
 import { insuranceRenewalDate } from './insurance';
 import { auditInvoice, needsAuditAlert, type AuditFinding } from './audit';
 import { oldCharges, prescriptionApplies } from './prescription';
@@ -11,6 +18,7 @@ import { isSocialDiscount, socialTariffState, socialTariffSuggestions } from './
 import { autoPaidDateOf, debitDateOf, invoicePaid, paymentId } from './month';
 import type {
   Alert,
+  ConsumptionProfile,
   Contract,
   Invoice,
   InvoiceLine,
@@ -65,6 +73,8 @@ export interface AlertInput {
   settings: Pick<Settings, 'priceIncreaseThresholdPct' | 'loyaltyAlertDays'>;
   /** Legal warranties of purchases: an alert in their last days. */
   warranties?: Pick<Warranty, 'id' | 'product' | 'deliveryDate' | 'months' | 'retiredOn'>[];
+  /** E-Redes consumption, one per CPE: invoices checked against it. */
+  consumptionProfiles?: ConsumptionProfile[];
   /** ISO date. */
   today: string;
 }
@@ -240,6 +250,58 @@ function estimatedAlert(
     kind: 'estimated_readings',
     severity: 'warning',
     data: { count: streak },
+  };
+}
+
+function profileOf(contract: Contract, input: AlertInput): ConsumptionProfile | undefined {
+  if (contract.sector !== 'electricity') return undefined;
+  return input.consumptionProfiles?.find((profile) =>
+    sameSupplyPoint(profile.supplyPointId, contract.supplyPointId),
+  );
+}
+
+/** Recent estimated invoices that bill clearly more than E-Redes recorded in the same period. */
+function eredesMismatchAlerts(
+  contract: Contract,
+  history: Invoice[],
+  linesOf: (invoice: Invoice) => InvoiceLine[],
+  readingsOf: (invoice: Invoice) => Reading[],
+  input: AlertInput,
+): AlertDraft[] {
+  const profile = profileOf(contract, input);
+  if (!profile) return [];
+  const recent = history.filter(
+    (invoice) => daysBetween(invoice.issueDate, input.today) <= OLD_CHARGES_RECENT_DAYS,
+  );
+  return checkInvoices(recent, recent.flatMap(readingsOf), recent.flatMap(linesOf), profile)
+    .filter((check) => check.overbilled)
+    .map((check) => ({
+      key: `${contract.id}:eredes_mismatch:${check.invoiceId}`,
+      contractId: contract.id,
+      kind: 'eredes_mismatch',
+      severity: 'warning',
+      data: {
+        invoiceId: check.invoiceId,
+        issueDate: check.issueDate,
+        periodStart: check.periodStart,
+        periodEnd: check.periodEnd,
+        billedKwh: Math.round(check.billedKwh),
+        eredesKwh: Math.round(check.eredesKwh),
+      },
+    }));
+}
+
+/** Bi and tri-horária: the empty hours move while the meters are reprogrammed (2nd half of 2027). */
+function periods2027Alert(contract: Contract, input: AlertInput): AlertDraft | null {
+  if (input.today < PERIODS_2027_ALERT_FROM || input.today > PERIODS_2027_ALERT_TO) return null;
+  const notice = periods2027Notice(contract, profileOf(contract, input), input.today);
+  if (!notice) return null;
+  return {
+    key: `${contract.id}:periods_2027`,
+    contractId: contract.id,
+    kind: 'periods_2027',
+    severity: 'info',
+    data: { ...notice },
   };
 }
 
@@ -516,6 +578,8 @@ export function computeAlerts(input: AlertInput): AlertDraft[] {
         socialTariffLostAlert(contract, history, linesOf),
         ...oldChargesAlerts(contract, history, input.today, isPaid),
         ...paymentDueAlerts(contract, history, input.today, isPaid, marksPayments),
+        ...eredesMismatchAlerts(contract, history, linesOf, readingsOf, input),
+        periods2027Alert(contract, input),
       ].filter((alert): alert is AlertDraft => alert !== null);
     });
   return [...perContract, ...suggestions, ...warrantyAlerts(input.warranties ?? [], input.today)];
