@@ -60,16 +60,18 @@ export function breakdownFromLines(lines: readonly Line[], days: number): Invoic
   const kwh = Object.values(consumption).reduce((sum, value) => sum + (value ?? 0), 0);
   const energyGross = Object.values(cost).reduce((sum, value) => sum + (value ?? 0), 0);
 
-  // Power: every positive €/day power line (supplier term + network term).
-  prices.fixedPerDay = lines
-    .filter(
-      (line) =>
-        line.kind === 'power' &&
-        line.unit === 'day' &&
-        Number(line.unitPrice) > 0 &&
-        !SOCIAL.test(line.description),
-    )
-    .reduce((sum, line) => sum + Number(line.unitPrice), 0);
+  // Power: every positive €/day power line (supplier term + network term), weighted by
+  // its days: a price change within the period splits a term into several lines.
+  prices.fixedPerDay =
+    lines
+      .filter(
+        (line) =>
+          line.kind === 'power' &&
+          line.unit === 'day' &&
+          Number(line.unitPrice) > 0 &&
+          !SOCIAL.test(line.description),
+      )
+      .reduce((sum, line) => sum + (line.quantity ?? days) * Number(line.unitPrice), 0) / days;
 
   // Commercial discounts of the current offer (e-invoice, direct debit…): % of energy.
   const offerDiscounts = lines.filter(

@@ -66,6 +66,36 @@ describe('estimateCost', () => {
     expect(breakdown?.common.perKwh).toBeCloseTo(0.0005, 10);
   });
 
+  it('weights the power term by its days when the price changes within the period', () => {
+    const power = (description: string, quantity: number, unitPrice: string) =>
+      ({
+        kind: 'power',
+        description,
+        amountCents: Math.round(quantity * Number(unitPrice) * 100),
+        quantity,
+        unit: 'day',
+        unitPrice,
+      }) as const;
+    const breakdown = breakdownFromLines(
+      [
+        {
+          kind: 'energy',
+          description: 'Energia',
+          amountCents: 2000,
+          quantity: 100,
+          unit: 'kWh',
+          unitPrice: '0.2',
+        },
+        power('Potência Contratada', 11, '0.12'),
+        power('Potência Contratada', 20, '0.26'),
+        power('Redes Potência Contratada', 11, '0.3436'),
+        power('Redes Potência Contratada', 20, '0.3436'),
+      ],
+      31,
+    );
+    expect(breakdown?.prices.fixedPerDay).toBeCloseTo((11 * 0.12 + 20 * 0.26) / 31 + 0.3436, 10);
+  });
+
   it('needs a price for every period with consumption', () => {
     expect(() =>
       estimateCost({ fixedPerDay: 0, energy: { simple: 0.2 } }, { empty: 10 }, 30, {
