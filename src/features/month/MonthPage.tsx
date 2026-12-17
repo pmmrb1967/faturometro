@@ -6,6 +6,7 @@ import { Field, SelectField } from '../../components/Field';
 import { GroupBlock } from '../../components/GroupBlock';
 import { useOpenGroups } from '../../components/group-state';
 import { forecastInvoices } from '../../domain/forecast';
+import { NO_SEARCH, searchIdle, type SearchFilters } from '../../domain/search';
 import { incomeMonth } from '../../domain/income';
 import {
   addMonthsTo,
@@ -54,6 +55,8 @@ import { SectionHelp } from './SectionHelp';
 import './month.css';
 import { KindTag } from './KindTag';
 import { lineKind } from './line-kind';
+import { MonthSearchBar, MonthSearchResults } from './MonthSearch';
+import { useSearchEntries } from './use-search-entries';
 import { MonthTotals } from './MonthTotals';
 import { useRememberedOrder } from './use-remembered-order';
 
@@ -91,7 +94,19 @@ export function MonthPage() {
   const { session } = useSession();
   const [month, setMonth] = useState(monthOf(today()));
   const [tab, setTab] = useState<Tab>(firstTab);
+  const [search, setSearch] = useState<SearchFilters>(NO_SEARCH);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const searching = !searchIdle(search);
+  const entries = useSearchEntries(searching || filtersOpen);
   if (!session) return null;
+
+  /** A month of the results: shown on the page, the search cleared. */
+  function openMonth(next: string) {
+    setMonth(next);
+    setSearch(NO_SEARCH);
+    setFiltersOpen(false);
+    window.scrollTo({ top: 0 });
+  }
 
   function choose(next: Tab) {
     setTab(next);
@@ -145,12 +160,25 @@ export function MonthPage() {
         </button>
       </div>
 
-      <MonthTotals month={month} />
+      <MonthSearchBar
+        filters={search}
+        onChange={setSearch}
+        filtersOpen={filtersOpen}
+        onFiltersOpen={setFiltersOpen}
+        entries={entries}
+      />
 
-      {tab === 'summary' ? (
-        <SummaryView month={month} onMonth={setMonth} />
+      {searching ? (
+        <MonthSearchResults filters={search} entries={entries} onOpen={openMonth} />
       ) : (
-        <ExpensesView month={month} onMonth={setMonth} />
+        <>
+          <MonthTotals month={month} />
+          {tab === 'summary' ? (
+            <SummaryView month={month} onMonth={setMonth} />
+          ) : (
+            <ExpensesView month={month} onMonth={setMonth} />
+          )}
+        </>
       )}
     </>
   );

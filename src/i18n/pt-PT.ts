@@ -712,6 +712,31 @@ export const t = {
   },
   month: {
     tabs: { expenses: 'Despesas', summary: 'Resumo' },
+    search: {
+      label: 'Pesquisar despesas e receitas',
+      placeholder: 'Pesquisar por nome, categoria ou valor',
+      clear: 'Limpar a pesquisa',
+      filters: 'Filtros',
+      category: 'Categoria',
+      allCategories: 'Todas',
+      type: 'Tipo',
+      types: { all: 'Despesas e receitas', expense: 'Só despesas', income: 'Só receitas' },
+      period: 'Período',
+      periods: { all: 'Todo o histórico', last12: 'Últimos 12 meses' },
+      loading: 'A procurar…',
+      summary: (count: number, expenses: string, incomes: string | null) =>
+        `${count === 1 ? '1 resultado' : `${count} resultados`} · despesas: ${expenses}` +
+        (incomes ? ` · receitas: ${incomes}` : ''),
+      none: 'Nada encontrado com estes critérios.',
+      openMonth: 'Abrir o mês',
+      openMonthOf: (month: string) => `Abrir ${month}`,
+      kinds: {
+        invoice: 'Fatura',
+        expense: 'Despesa periódica',
+        transaction: 'Gasto',
+        income: 'Receita',
+      },
+    },
     order: {
       label: 'Ordenar por',
       date: 'Data',
