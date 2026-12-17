@@ -724,12 +724,22 @@ export const t = {
       period: 'Período',
       periods: { all: 'Todo o histórico', last12: 'Últimos 12 meses' },
       loading: 'A procurar…',
-      summary: (count: number, expenses: string, incomes: string | null) =>
-        `${count === 1 ? '1 resultado' : `${count} resultados`} · despesas: ${expenses}` +
-        (incomes ? ` · receitas: ${incomes}` : ''),
+      summary: (count: number, expenses: string | null, incomes: string | null) =>
+        [
+          count === 1 ? '1 resultado' : `${count} resultados`,
+          expenses && `despesas: ${expenses}`,
+          incomes && `receitas: ${incomes}`,
+        ]
+          .filter(Boolean)
+          .join(' · '),
       none: 'Nada encontrado com estes critérios.',
       openMonth: 'Abrir o mês',
       openMonthOf: (month: string) => `Abrir ${month}`,
+      showInMonth: 'Ver no mês',
+      groupTotal: (expenses: string | null, incomes: string | null) =>
+        [expenses && `Despesas: ${expenses}`, incomes && `Receitas: ${incomes}`]
+          .filter(Boolean)
+          .join(' · '),
       kinds: {
         invoice: 'Fatura',
         expense: 'Despesa periódica',

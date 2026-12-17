@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useReadOnly } from '../share/read-only';
 import { Link } from 'react-router';
 import { Field, SelectField } from '../../components/Field';
@@ -94,18 +94,31 @@ export function MonthPage() {
   const { session } = useSession();
   const [month, setMonth] = useState(monthOf(today()));
   const [tab, setTab] = useState<Tab>(firstTab);
-  const [search, setSearch] = useState<SearchFilters>(NO_SEARCH);
+  const [search, setSearchFilters] = useState<SearchFilters>(NO_SEARCH);
+  /** Line chosen in the search results, highlighted while its month is shown. */
+  const [found, setFound] = useState<{ month: string; key: string } | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const searching = !searchIdle(search);
   const entries = useSearchEntries(searching || filtersOpen);
   if (!session) return null;
 
-  /** A month of the results: shown on the page, the search cleared. */
-  function openMonth(next: string) {
+  function setSearch(next: SearchFilters) {
+    setSearchFilters(next);
+    setFound(null);
+  }
+
+  /** A month of the results (or one of its lines): shown on the page, the search cleared. */
+  function openMonth(next: string, key?: string) {
     setMonth(next);
     setSearch(NO_SEARCH);
     setFiltersOpen(false);
-    window.scrollTo({ top: 0 });
+    if (key) {
+      // The lines are on "Despesas"; the remembered tab stays as it was.
+      setTab('expenses');
+      setFound({ month: next, key });
+    } else {
+      window.scrollTo({ top: 0 });
+    }
   }
 
   function choose(next: Tab) {
@@ -176,7 +189,11 @@ export function MonthPage() {
           {tab === 'summary' ? (
             <SummaryView month={month} onMonth={setMonth} />
           ) : (
-            <ExpensesView month={month} onMonth={setMonth} />
+            <ExpensesView
+              month={month}
+              onMonth={setMonth}
+              {...(found?.month === month ? { found: found.key } : {})}
+            />
           )}
         </>
       )}
@@ -194,7 +211,16 @@ function isInvoice(item: MonthItem): boolean {
  * first), then the blocks to add income, invoices, recurring expenses without
  * an invoice and one-off expenses.
  */
-function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: string) => void }) {
+function ExpensesView({
+  month,
+  onMonth,
+  found,
+}: {
+  month: string;
+  onMonth: (month: string) => void;
+  /** Line chosen in the search results (its key): highlighted and scrolled to. */
+  found?: string;
+}) {
   const { session } = useSession();
   const readOnly = useReadOnly();
   // Expense being changed, in its line of the month or in the expenses block.
@@ -254,6 +280,22 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
   useEffect(() => {
     if (session && legacyOneOff) void moveOneOffExpenses(session.repos).catch(() => undefined);
   }, [session, legacyOneOff]);
+
+  // A line chosen in the search: its block opened, then scrolled to (once).
+  const loaded = data !== undefined && data !== null;
+  const foundGroup = found?.startsWith('income-') ? 'income' : LIST;
+  const groupOpen = groups.isOpen(foundGroup);
+  const openGroup = groups.setOpen;
+  const scrolledTo = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (!found || !loaded || scrolledTo.current === found) return;
+    if (!groupOpen) {
+      openGroup(foundGroup, true);
+      return;
+    }
+    scrolledTo.current = found;
+    document.querySelector('.is-found')?.scrollIntoView({ block: 'center' });
+  }, [found, loaded, groupOpen, foundGroup, openGroup]);
 
   if (!session || !data) return null;
   const repos = session.repos;
@@ -422,6 +464,10 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
       </li>
     );
 
+  const isFound = (item: MonthItem) =>
+    found !== undefined &&
+    (item.paymentId === found || (item.parts ?? []).some((part) => part.paymentId === found));
+
   /** One line of the month: an invoice (or a statement), a forecast, an expense or a purchase. */
   const renderLine = (item: MonthItem) => {
     const name = nameOf(item);
@@ -457,6 +503,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
           warranty={data.warrantyByTransaction.get(transaction.id)}
           onPaid={(paid) => void setPaid(item, paid)}
           onMonth={onMonth}
+          found={isFound(item)}
         />
       );
     }
@@ -471,7 +518,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
     return (
       <li
         key={item.paymentId}
-        className={`list-item month-item kind-${lineKind(item)}${item.paidOn ? ' is-paid' : ''}`}
+        className={`list-item month-item kind-${lineKind(item)}${item.paidOn ? ' is-paid' : ''}${isFound(item) ? ' is-found' : ''}`}
       >
         <PaidCheck item={item} name={name} onPaid={(paid) => void setPaid(item, paid)} />
         <strong>{name}</strong>
@@ -555,7 +602,13 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
         open={groups.isOpen('income')}
         onToggle={(open) => groups.setOpen('income', open)}
       >
-        <IncomeSection month={month} incomes={data.incomes} onMonth={onMonth} flat />
+        <IncomeSection
+          month={month}
+          incomes={data.incomes}
+          onMonth={onMonth}
+          flat
+          {...(found ? { found } : {})}
+        />
       </GroupBlock>
 
       <GroupBlock
@@ -693,6 +746,7 @@ function ExpensesView({ month, onMonth }: { month: string; onMonth: (month: stri
                   warranty={data.warrantyByTransaction.get(transaction.id)}
                   onPaid={(paid) => void setPaid(item, paid)}
                   onMonth={onMonth}
+                  found={isFound(item)}
                 />
               ))}
             </ul>
@@ -754,6 +808,7 @@ function TransactionLine({
   warranty,
   onPaid,
   onMonth,
+  found = false,
 }: {
   item: MonthItem;
   name: string;
@@ -761,6 +816,8 @@ function TransactionLine({
   warranty?: Warranty;
   onPaid: (paid: boolean) => void;
   onMonth: (month: string) => void;
+  /** Chosen in the search results. */
+  found?: boolean;
 }) {
   const { session } = useSession();
   const readOnly = useReadOnly();
@@ -790,7 +847,9 @@ function TransactionLine({
   }
 
   return (
-    <li className={`list-item month-item kind-oneOff${item.paidOn ? ' is-paid' : ''}`}>
+    <li
+      className={`list-item month-item kind-oneOff${item.paidOn ? ' is-paid' : ''}${found ? ' is-found' : ''}`}
+    >
       <PaidCheck item={item} name={name} onPaid={onPaid} />
       <strong>{name}</strong>
       <span className="amount">{formatCents(item.amountCents)}</span>

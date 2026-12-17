@@ -27,11 +27,14 @@ export function IncomeSection({
   incomes,
   onMonth,
   flat = false,
+  found,
 }: {
   month: string;
   incomes: readonly Income[];
   onMonth: (month: string) => void;
   flat?: boolean;
+  /** Line chosen in the search results (`income-<id>-<month>`): highlighted. */
+  found?: string;
 }) {
   const { session } = useSession();
   const readOnly = useReadOnly();
@@ -96,7 +99,10 @@ export function IncomeSection({
                   <IncomeForm initial={income} month={month} onDone={save} />
                 </li>
               ) : (
-                <li key={income.id} className="list-item month-expense">
+                <li
+                  key={income.id}
+                  className={`list-item month-expense${found === `income-${income.id}-${month}` ? ' is-found' : ''}`}
+                >
                   <strong>{nameOf(income)}</strong>
                   <span className="meta">
                     {[

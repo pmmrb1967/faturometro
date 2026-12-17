@@ -13,7 +13,7 @@ import {
 import type { CategoryId } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
 import { formatIsoDate, formatMonth } from '../../lib/dates';
-import { formatCents } from '../../lib/money';
+import { formatCents, sumCents } from '../../lib/money';
 import { today } from '../alerts/refresh';
 import { categoryName, useCustomCategories } from '../categories/use-categories';
 import './month-search.css';
@@ -124,7 +124,8 @@ export function MonthSearchResults({
 }: {
   filters: SearchFilters;
   entries: SearchEntry[] | undefined;
-  onOpen: (month: string) => void;
+  /** A month, or one of its lines (the entry's key) to highlight there. */
+  onOpen: (month: string, key?: string) => void;
 }) {
   const result = useMemo(
     () => (entries ? filterEntries(entries, filters, today()) : null),
@@ -138,16 +139,28 @@ export function MonthSearchResults({
           ? copy.none
           : copy.summary(
               result.count,
-              formatCents(result.expenseCents),
-              result.incomeCents !== 0 ? formatCents(result.incomeCents) : null,
+              result.expenses > 0 ? formatCents(result.expenseCents) : null,
+              result.incomes > 0 ? formatCents(result.incomeCents) : null,
             )}
       </p>
       {result.groups.map((group) => {
         const name = formatMonth(group.month);
+        const expenses = group.entries.filter((entry) => entry.kind !== 'income');
+        const incomes = group.entries.filter((entry) => entry.kind === 'income');
+        const total = (entries: SearchEntry[]) =>
+          formatCents(sumCents(entries.map((entry) => entry.amountCents)));
         return (
           <div key={group.month} className="month-search-group">
             <div className="month-search-head">
-              <h3>{name}</h3>
+              <div>
+                <h3>{name}</h3>
+                <p className="muted">
+                  {copy.groupTotal(
+                    expenses.length > 0 ? total(expenses) : null,
+                    incomes.length > 0 ? total(incomes) : null,
+                  )}
+                </p>
+              </div>
               <button
                 type="button"
                 className="action-secondary action-compact"
@@ -163,7 +176,16 @@ export function MonthSearchResults({
                   key={entry.key}
                   className={`list-item month-search-item${entry.kind === 'income' ? ' is-income' : ''}`}
                 >
-                  <strong>{entry.name}</strong>
+                  <strong>
+                    <button
+                      type="button"
+                      className="link-button"
+                      title={copy.showInMonth}
+                      onClick={() => onOpen(entry.month, entry.key)}
+                    >
+                      {entry.name}
+                    </button>
+                  </strong>
                   <span className="amount">
                     {entry.kind === 'income' ? '+' : ''}
                     {formatCents(entry.amountCents)}

@@ -66,6 +66,9 @@ export interface SearchResult {
   /** Newest month first. */
   groups: { month: string; entries: SearchEntry[] }[];
   count: number;
+  /** How many of them are expenses and incomes, and their totals. */
+  expenses: number;
+  incomes: number;
   expenseCents: Cents;
   incomeCents: Cents;
 }
@@ -189,7 +192,14 @@ export function filterEntries(
   filters: SearchFilters,
   today: string,
 ): SearchResult {
-  const empty: SearchResult = { groups: [], count: 0, expenseCents: 0, incomeCents: 0 };
+  const empty: SearchResult = {
+    groups: [],
+    count: 0,
+    expenses: 0,
+    incomes: 0,
+    expenseCents: 0,
+    incomeCents: 0,
+  };
   if (searchIdle(filters)) return empty;
   const query = filters.text.trim();
   // An amount ("24,50") also finds the lines of that value.
@@ -213,12 +223,14 @@ export function filterEntries(
     if (last?.month === entry.month) last.entries.push(entry);
     else groups.push({ month: entry.month, entries: [entry] });
   }
+  const expenses = found.filter(isExpense);
+  const incomes = found.filter((entry) => !isExpense(entry));
   return {
     groups,
     count: found.length,
-    expenseCents: sumCents(found.filter(isExpense).map((entry) => entry.amountCents)),
-    incomeCents: sumCents(
-      found.filter((entry) => !isExpense(entry)).map((entry) => entry.amountCents),
-    ),
+    expenses: expenses.length,
+    incomes: incomes.length,
+    expenseCents: sumCents(expenses.map((entry) => entry.amountCents)),
+    incomeCents: sumCents(incomes.map((entry) => entry.amountCents)),
   };
 }

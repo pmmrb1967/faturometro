@@ -63,3 +63,32 @@
 .month-search-item.is-income .amount {
   color: var(--accent);
 }
+
+.month-search-head p {
+  margin: 2px 0 0;
+  font-size: 0.9rem;
+}
+
+.month-search-item .link-button {
+  text-align: left;
+}
+
+/* The line chosen in the results, on its month. */
+.list-item.is-found {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent);
+  background: var(--accent-soft);
+  scroll-margin: 96px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .list-item.is-found {
+    animation: month-found 1.2s ease-out 2;
+  }
+}
+
+@keyframes month-found {
+  50% {
+    box-shadow: 0 0 0 6px var(--accent-soft);
+  }
+}

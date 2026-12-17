@@ -125,6 +125,7 @@ describe('filterEntries', () => {
     expect(result.groups.map((group) => group.month)).toEqual(['2026-11', '2024-07']);
     expect(result.expenseCents).toBe(4580 + 1250);
     expect(result.incomeCents).toBe(0);
+    expect([result.expenses, result.incomes]).toEqual([2, 0]);
   });
 
   it('finds by category name and by amount', () => {
