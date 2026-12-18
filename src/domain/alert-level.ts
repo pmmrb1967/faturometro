@@ -33,10 +33,10 @@ export function alertDeadline(alert: Pick<Alert, 'kind' | 'data'>): string | und
     case 'meter_reading':
       return dateField(alert.data, 'start');
     case 'loyalty_ending':
+    case 'warranty_ending':
       return dateField(alert.data, 'endDate');
     case 'renewal':
     case 'premium_notice':
-    case 'warranty_ending':
     case 'warranty_proof':
       return dateField(alert.data, 'date');
     default:
@@ -75,10 +75,10 @@ export function stripState<T extends StripItem>(items: readonly T[]): {
 } {
   const counts: Record<AlertLevel, number> = { urgent: 0, attention: 0, info: 0 };
   for (const entry of items) counts[entry.level] += 1;
-  const sorted = sortStripItems(items);
-  const pressing = sorted.filter((entry) => entry.level !== 'info');
+  const pressing = sortStripItems(items).filter((entry) => entry.level !== 'info');
   const level = counts.urgent > 0 ? 'urgent' : counts.attention > 0 ? 'attention' : 'ok';
-  return { level, counts, rotating: pressing.length > 0 ? pressing : sorted };
+  // Only info: the strip stays still and says how many there are (spec: it rotates urgent and attention only).
+  return { level, counts, rotating: pressing };
 }
 
 /** A position in a list of `length`, wrapping both ways; 0 for an empty list. */

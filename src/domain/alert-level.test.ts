@@ -66,6 +66,11 @@ describe('alertLevel', () => {
     expect(alertLevel(debit, TODAY)).toBe('info');
   });
 
+  it('makes a warranty ending within 7 days urgent', () => {
+    const warranty = alert('warranty_ending', { endDate: '2026-12-21' });
+    expect(alertLevel(warranty, TODAY)).toBe('urgent');
+  });
+
   it('makes a price increase attention', () => {
     expect(alertLevel(alert('price_increase', {}, 'warning'), TODAY)).toBe('attention');
   });
@@ -75,7 +80,8 @@ describe('alertDeadline', () => {
   it('reads the date of each kind', () => {
     expect(alertDeadline(alert('payment_due', { dueDate: '2026-12-21' }))).toBe('2026-12-21');
     expect(alertDeadline(alert('renewal', { date: '2027-01-27' }))).toBe('2027-01-27');
-    expect(alertDeadline(alert('warranty_ending', { date: '2027-02-01' }))).toBe('2027-02-01');
+    expect(alertDeadline(alert('warranty_ending', { endDate: '2027-02-01' }))).toBe('2027-02-01');
+    expect(alertDeadline(alert('warranty_proof', { date: '2027-01-07' }))).toBe('2027-01-07');
     expect(alertDeadline(alert('price_increase', {}))).toBeUndefined();
   });
 });
@@ -113,10 +119,11 @@ describe('stripState', () => {
     });
   });
 
-  it('is ok with only info, and rotates through them', () => {
+  it('is ok with only info, and does not rotate through them', () => {
     const state = stripState([item('a', 'info'), item('b', 'info')]);
     expect(state.level).toBe('ok');
-    expect(state.rotating.map((entry) => entry.key)).toEqual(['a', 'b']);
+    expect(state.counts.info).toBe(2);
+    expect(state.rotating).toEqual([]);
   });
 
   it('takes the highest level and rotates only urgent and attention', () => {

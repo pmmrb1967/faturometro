@@ -562,8 +562,12 @@ a.alerts-row-message:focus-visible {
 }
 
 @container home (min-width: 560px) {
-  .home-type-short,
-  .home-social-tariff {
+  .home-type-short {
+    display: none;
+  }
+
+  /* The year card carries the link there; without it (no invoices yet) the page keeps it. */
+  .home-page:has(.home-year) .home-social-tariff {
     display: none;
   }
 }
