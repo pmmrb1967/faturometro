@@ -100,19 +100,12 @@ export function HouseholdSection() {
       : []),
     ...(oneOff ? [{ key: ONE_OFF, label: copy.oneOffSeries, color: 'var(--series-one-off)' }] : []),
   ];
-  const bySector = [
-    ...summary.bySector.map(({ sector, totalCents }) => ({
-      key: sector,
-      label: t.sectors[sector],
-      totalCents,
-    })),
-    ...(expenses && expenses.totalCents !== 0
-      ? [{ key: EXPENSES, label: copy.expensesSeries, totalCents: expenses.totalCents }]
-      : []),
-    ...(oneOff && oneOff.totalCents !== 0
-      ? [{ key: ONE_OFF, label: copy.oneOffSeries, totalCents: oneOff.totalCents }]
-      : []),
-  ].sort((a, b) => b.totalCents - a.totalCents);
+  const bySector = summary.byType.map(({ key, totalCents }) => ({
+    key,
+    label:
+      key === EXPENSES ? copy.expensesSeries : key === ONE_OFF ? copy.oneOffSeries : t.sectors[key],
+    totalCents,
+  }));
   const previous = summary.previousTotalCents;
   const difference = previous === undefined ? 0 : summary.totalCents - previous;
 

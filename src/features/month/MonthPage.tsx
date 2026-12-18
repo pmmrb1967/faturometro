@@ -53,6 +53,7 @@ import { saveOneOff } from './one-off-save';
 import { OneOffSection } from './OneOffSection';
 import { SectionHelp } from './SectionHelp';
 import './month.css';
+import { itemName } from './item-name';
 import { KindTag } from './KindTag';
 import { lineKind } from './line-kind';
 import { MonthSearchBar, MonthSearchResults } from './MonthSearch';
@@ -334,25 +335,7 @@ function ExpensesView({
   // The month's invoices (and the ones forecast), also listed in their own section.
   const invoiceLines = lines.filter(isInvoice);
 
-  const transactionName = (transaction: SpendingTransaction) =>
-    transaction.description || categoryName(transaction.category, data.categories);
-
-  const nameOf = (item: MonthItem): string => {
-    if (item.parts) {
-      return copy.statement(data.contracts.get(item.contractId ?? '')?.label ?? '');
-    }
-    if (item.kind === 'expense') {
-      return data.expenses.find((expense) => expense.id === item.expenseId)?.name ?? '';
-    }
-    if (item.kind === 'transaction') {
-      const transaction = data.transactions.find((entry) => entry.id === item.transactionId);
-      return transaction ? transactionName(transaction) : '';
-    }
-    const invoice = data.invoices.get(item.invoiceId ?? '');
-    const contract = data.contracts.get(invoice?.contractId ?? item.contractId ?? '');
-    const provider = data.providers.get(invoice?.providerId ?? contract?.providerId ?? '')?.name;
-    return [provider, contract?.label].filter(Boolean).join(' — ');
-  };
+  const nameOf = (item: MonthItem): string => itemName(item, data);
 
   /** Issuer of one invoice of a statement (Brisa, Infraestruturas de Portugal…). */
   const issuerOf = (item: MonthItem): string =>

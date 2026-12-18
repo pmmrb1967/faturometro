@@ -8,10 +8,14 @@ import {
   type HouseholdSummary,
 } from '../../domain/household';
 import { countedTransactions } from '../../domain/month';
+import type { Sector } from '../../domain/types';
 import { today } from '../alerts/refresh';
 import { useSession } from '../auth/session-context';
 import { totalSwitchSavings } from '../contracts/switch-view';
 import { useHouseholdIncludes, type Includes } from './includes-store';
+
+/** A sector, or the expenses without an invoice, or the one-off expenses. */
+export type HouseholdType = Sector | 'expenses' | 'oneOff';
 
 const hasAny = (year: ExpensesYear | null): year is ExpensesYear =>
   year !== null && (year.totalCents !== 0 || year.forecastCents !== 0);
@@ -59,9 +63,27 @@ function withIncludes(raw: RawHousehold, includes: Includes) {
   const hasOneOff = hasAny(raw.allOneOff);
   const expenses = hasExpenses && includes.withExpenses ? raw.allExpenses : null;
   const oneOff = hasOneOff && includes.withOneOff ? raw.allOneOff : null;
+  const byType: { key: HouseholdType; totalCents: number }[] = [
+    ...raw.bySector.map(({ sector, totalCents }) => ({ key: sector, totalCents })),
+    ...(expenses && expenses.totalCents !== 0
+      ? [{ key: 'expenses' as const, totalCents: expenses.totalCents }]
+      : []),
+    ...(oneOff && oneOff.totalCents !== 0
+      ? [{ key: 'oneOff' as const, totalCents: oneOff.totalCents }]
+      : []),
+  ].sort((a, b) => b.totalCents - a.totalCents);
   return {
     ...raw,
     includes,
+    byType,
+    /** Each month's total with what the includes let in. */
+    monthTotals: raw.months.map(({ month, totalCents }, index) => ({
+      month,
+      totalCents:
+        totalCents +
+        (expenses?.months[index]?.totalCents ?? 0) +
+        (oneOff?.months[index]?.totalCents ?? 0),
+    })),
     hasExpenses,
     hasOneOff,
     expenses,
