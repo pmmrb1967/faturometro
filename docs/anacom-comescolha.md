@@ -38,7 +38,10 @@ A ANACOM bloqueia os servidores do GitHub (403 e depois sem resposta, com qualqu
 - Registar (uma vez): `powershell -ExecutionPolicy Bypass -File scripts/comescolha-schedule.ps1` → tarefa "Faturometro COM.escolha", às terças às 10:00; com o PC desligado, corre quando ligar.
 - Ensaiar sem push nem issue: `powershell -ExecutionPolicy Bypass -File scripts/comescolha-weekly.ps1 -DryRun`.
 - Registo: `%LOCALAPPDATA%\faturometro-comescolha\check.log`. A tarefa trabalha num clone próprio nessa pasta, nunca na pasta de desenvolvimento.
-- Precisa de Node, pnpm, Git (com acesso de escrita ao repositório) e `gh` com sessão iniciada.
+- Precisa de Node, pnpm, Git (com acesso de escrita ao repositório), `gh` com sessão iniciada e o **Microsoft Edge** (vem com o Windows).
+- Correr agora: `Start-ScheduledTask -TaskName "Faturometro COM.escolha"`. A conta de administrador tem este comando, a data da última verificação e o caminho do registo em Definições › "Verificação do COM.escolha".
+
+**Desde 2026-12-08 a ANACOM recusa (HTTP 403) pedidos que não venham de um browser**, também a partir do PC do responsável, qualquer que seja o User-Agent ou os cabeçalhos. Por isso `scripts/comescolha-check.ts` lê as páginas através do Edge instalado, comandado pelo `playwright-core` (não descarrega nenhum browser), sem janela e uma página de cada vez.
 
 O que faz (`scripts/comescolha-weekly.ps1` → `pnpm comescolha:check`):
 
@@ -48,7 +51,7 @@ O que faz (`scripts/comescolha-weekly.ps1` → `pnpm comescolha:check`):
 4. Se um rótulo mudou ou um filtro é ignorado, o ficheiro fica como estava e abre (ou comenta) a issue "Ligações ao COM.escolha deixaram de filtrar"; o GitHub avisa por email.
 5. Se não conseguir verificar (sem rede, ANACOM em baixo), fica só no registo.
 
-**Lembrete:** a conta de administrador vê um aviso na página Início quando `checkedAt` tem mais de 14 dias (PC desligado, tarefa parada, falha de rede). A app lê a data do próprio ficheiro de configuração: não faz nenhuma ligação nova.
+**Lembrete:** a conta de administrador vê um aviso na página Início quando `checkedAt` tem mais de 14 dias (PC desligado, tarefa parada, falha de rede). A app lê a data do próprio ficheiro de configuração: não faz nenhuma ligação nova. O aviso pode ser dispensado: fica escondido nesse dispositivo durante 7 dias e volta se a verificação continuar atrasada.
 
 São cerca de 20 pedidos por semana a páginas públicas, um de cada vez.
 

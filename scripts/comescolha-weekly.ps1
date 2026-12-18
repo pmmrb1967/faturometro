@@ -45,7 +45,8 @@ try {
   Invoke-Step 'git reset' { git reset --quiet --hard origin/main }
   Invoke-Step 'pnpm install' { pnpm install --frozen-lockfile --silent }
 
-  $report = pnpm --silent comescolha:check | Out-String
+  # Errors too (2>&1), so the log says why a check failed (e.g. HTTP 403).
+  $report = pnpm --silent comescolha:check 2>&1 | ForEach-Object { "$_" } | Out-String
   $code = $LASTEXITCODE
   Write-Log "check exit $code`n$report"
 

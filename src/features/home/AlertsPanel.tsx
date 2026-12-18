@@ -2,9 +2,10 @@ import { useEffect, useRef } from 'react';
 import { Link } from 'react-router';
 import type { AlertLevel } from '../../domain/alert-level';
 import { t } from '../../i18n/pt-PT';
-import { dismissAlert, dismissAlerts } from '../alerts/refresh';
+import { dismissAlert, dismissAlerts, today } from '../alerts/refresh';
 import { useSession } from '../auth/session-context';
 import { backupNow, useAutoBackupState } from '../backup/auto-backup-store';
+import { snoozeReminder } from './snooze-store';
 import type { HomeStripItem } from './use-strip-items';
 
 const copy = t.home.alerts;
@@ -40,11 +41,12 @@ export function AlertsPanel({
     (buttons[Math.min(at, buttons.length - 1)] ?? title.current)?.focus();
   }, [items]);
 
-  function dismiss(id: string, button: HTMLButtonElement) {
+  function dismiss(item: HomeStripItem, button: HTMLButtonElement) {
     if (!session || !dialog.current) return;
     const at = [...dialog.current.querySelectorAll('[data-dismiss]')].indexOf(button);
     refocus.current = { at, count: items.length };
-    void dismissAlert(session.repos, id);
+    if (item.alertId) void dismissAlert(session.repos, item.alertId);
+    else if (item.snooze) snoozeReminder(item.key, today());
   }
 
   useEffect(() => {
@@ -105,14 +107,14 @@ export function AlertsPanel({
                         {t.backup.auto.now}
                       </button>
                     )}
-                    {item.alertId && (
+                    {(item.alertId || item.snooze) && (
                       <button
                         type="button"
                         className="icon-button"
                         aria-label={copy.dismiss}
                         data-dismiss
                         // Alerts are worked out on this device: dismissing one is allowed in a shared profile too.
-                        onClick={(event) => dismiss(item.alertId!, event.currentTarget)}
+                        onClick={(event) => dismiss(item, event.currentTarget)}
                       >
                         ×
                       </button>

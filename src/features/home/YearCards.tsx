@@ -1,8 +1,10 @@
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { t } from '../../i18n/pt-PT';
 import { formatMonth, formatMonthShort } from '../../lib/dates';
 import { formatCents } from '../../lib/money';
 import { useHouseholdData, type HouseholdType } from '../household/use-household-data';
+import { chartMonth } from './chart-month';
 
 const copy = t.home.cards;
 const percent = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
@@ -22,6 +24,8 @@ const typeColor = (key: HouseholdType) => `var(--series-${key === 'oneOff' ? 'on
  */
 export function YearCards() {
   const data = useHouseholdData('last12');
+  // The bar chosen on the chart (null: the current month).
+  const [chosen, setChosen] = useState<string | null>(null);
   if (data === undefined) return null;
   if (data === null) {
     return (
@@ -42,6 +46,7 @@ export function YearCards() {
   const chartTitle = copy.chartTitle(anyIncluded);
   const highest = Math.max(1, ...monthTotals.map((month) => month.totalCents));
   const last = monthTotals[monthTotals.length - 1];
+  const shown = chartMonth(monthTotals, chosen);
   const first = monthTotals[0];
   const forecast = data.forecastCents === null && !anyIncluded ? null : data.grandForecastCents;
 
@@ -134,31 +139,38 @@ export function YearCards() {
         <div className="home-card-head">
           <h2 id="home-chart-title">{chartTitle}</h2>
           <span className="home-small">
-            {last &&
-              copy.thisMonth(formatMonthShort(`${last.month}-01`), formatCents(last.totalCents))}
+            {shown &&
+              copy.thisMonth(formatMonthShort(`${shown.month}-01`), formatCents(shown.totalCents))}
             {' · '}
             <a href="#detalhe">{copy.detail}</a>
           </span>
         </div>
         <div
           className="home-bars"
-          role="img"
+          role="group"
           aria-label={
             first && last
               ? copy.chartLabel(chartTitle, formatMonth(first.month), formatMonth(last.month))
               : chartTitle
           }
         >
-          {monthTotals.map(({ month, totalCents }, index) => (
-            <span key={month} className="home-bar">
+          {monthTotals.map(({ month, totalCents }) => (
+            <button
+              key={month}
+              type="button"
+              className="bar-button home-bar"
+              aria-pressed={month === shown?.month}
+              aria-label={copy.barLabel(formatMonth(month), formatCents(totalCents))}
+              onClick={() => setChosen(month)}
+            >
               <span
-                className={
-                  index === monthTotals.length - 1 ? 'home-bar-fill is-current' : 'home-bar-fill'
-                }
+                className={month === shown?.month ? 'home-bar-fill is-current' : 'home-bar-fill'}
                 style={{ height: `${(Math.max(0, totalCents) / highest) * 100}%` }}
               />
-              <span className="home-bar-label">{formatMonthShort(`${month}-01`).slice(0, 3)}</span>
-            </span>
+              <span className="home-bar-label" aria-hidden="true">
+                {formatMonthShort(`${month}-01`).slice(0, 3)}
+              </span>
+            </button>
           ))}
         </div>
       </section>

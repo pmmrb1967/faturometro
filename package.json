@@ -55,6 +55,7 @@
     "eslint-plugin-react-refresh": "^0.5.7",
     "fake-indexeddb": "^6.2.7",
     "globals": "^17.14.0",
+    "playwright-core": "^1.66.0",
     "prettier": "^3.9.10",
     "tsx": "^4.23.15",
     "typescript": "~6.0.3",

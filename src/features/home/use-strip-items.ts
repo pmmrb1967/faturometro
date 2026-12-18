@@ -18,6 +18,8 @@ import { useAutoBackupState } from '../backup/auto-backup-store';
 import { BACKUP_ANCHOR } from '../backup/backup';
 import { useBackupStatus } from '../backup/use-backup-status';
 import { useReadOnly } from '../share/read-only';
+import { COMESCOLHA_ANCHOR } from '../settings/ComEscolhaCard';
+import { isSnoozed, useSnoozed } from './snooze-store';
 
 /** A strip line: an alert of the table (can be dismissed) or one worked out here. */
 export type HomeStripItem = StripItem & {
@@ -25,6 +27,8 @@ export type HomeStripItem = StripItem & {
   /** Set only for alerts of the table, the ones that can be dismissed. */
   alertId?: string;
   action?: 'backupNow';
+  /** A reminder worked out here that can be dismissed for a week on this device. */
+  snooze?: true;
 };
 
 /** Administrator only: the weekly COM.escolha check (maintainer's PC) has not passed lately. */
@@ -50,6 +54,7 @@ export function useStripItems(): HomeStripItem[] | undefined {
   const backup = useBackupStatus();
   const autoBackup = useAutoBackupState();
   const readOnly = useReadOnly();
+  const snoozed = useSnoozed();
 
   if (!session || alerts === undefined) return undefined;
   const date = today();
@@ -94,12 +99,14 @@ export function useStripItems(): HomeStripItem[] | undefined {
       });
     }
     const stale = staleComEscolhaCheck();
-    if (stale) {
+    if (stale && !isSnoozed(snoozed['admin-comescolha'], date)) {
       system.push({
         key: 'admin-comescolha',
         level: 'attention',
         message: t.alerts.admin.comEscolhaStale(stale),
         createdAt: '',
+        href: `/app/definicoes#${COMESCOLHA_ANCHOR}`,
+        snooze: true,
       });
     }
   }

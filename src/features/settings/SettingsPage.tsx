@@ -21,6 +21,7 @@ import { isValidServerUrl } from '../../sync/url';
 import { InstallButton } from '../../components/InstallButton';
 import { AiSettings } from '../ai/AiSettings';
 import { AdminStatsSection } from './AdminStatsSection';
+import { ComEscolhaCard, COMESCOLHA_ANCHOR } from './ComEscolhaCard';
 import { FamilyShareSection } from '../share/FamilyShareSection';
 import { SHARE_ANCHOR } from '../share/anchor';
 import { formatMegabytes } from './format';
@@ -56,6 +57,7 @@ const BLOCK_IDS = [
   SYNC_ANCHOR,
   SHARE_ANCHOR,
   'administrador',
+  COMESCOLHA_ANCHOR,
   'ia',
   'preferencias',
   'categorias',
@@ -87,6 +89,7 @@ export function SettingsPage() {
         <SyncSection />
         <FamilyShareSection />
         <AdminStatsSection />
+        <ComEscolhaCard />
         <AiSettings />
         <PreferencesSection />
         <CategoriesSection />

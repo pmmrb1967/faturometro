@@ -13,6 +13,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
+import { chromium, type Browser, type Page } from 'playwright-core';
 import { comEscolhaConfigSchema, type ComEscolhaConfig } from '../src/domain/comescolha';
 import { discoverCombined, discoverSearch, resultCount } from './comescolha/discover';
 import { probe } from './comescolha/probe';
@@ -26,11 +27,22 @@ const FORMS = {
   mobile: 'MovelConsulta.do',
 } as const;
 
+/**
+ * ANACOM refuses (HTTP 403) any request that does not come from a real browser
+ * (since 2026-12, also from the maintainer's PC), so the pages are read through
+ * the Microsoft Edge installed on Windows, driven by playwright-core (no browser
+ * download). One tab, one page at a time.
+ */
+let browser: Browser | undefined;
+let tab: Page | undefined;
+
 async function get(url: string): Promise<string> {
   await sleep(1000); // A dozen requests a week, one at a time.
-  const response = await fetch(url, { headers: { 'User-Agent': 'faturometro-comescolha-check' } });
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  return response.text();
+  browser ??= await chromium.launch({ channel: 'msedge', headless: true });
+  tab ??= await browser.newPage({ locale: 'pt-PT' });
+  const response = await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+  if (!response?.ok()) throw new Error(`${url}: HTTP ${response?.status() ?? 'sem resposta'}`);
+  return tab.content();
 }
 
 /** Parameters read from the forms, or what could not be found. */
@@ -102,10 +114,16 @@ async function main(): Promise<number> {
   return 0;
 }
 
-main().then(
-  (code) => process.exit(code),
-  (error: unknown) => {
-    console.error(error);
-    process.exit(1);
-  },
-);
+// Close Edge before leaving; set the exit code instead of process.exit(), which
+// crashed Node on Windows (0xC0000409) while a request was still closing.
+main()
+  .then(
+    (code) => {
+      process.exitCode = code;
+    },
+    (error: unknown) => {
+      console.error(error);
+      process.exitCode = 1;
+    },
+  )
+  .finally(() => browser?.close());

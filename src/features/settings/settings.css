@@ -152,3 +152,33 @@
     grid-column: 2;
   }
 }
+
+.comescolha-facts {
+  display: grid;
+  gap: 4px;
+  margin: 12px 0 0;
+}
+
+.comescolha-facts dt {
+  font-weight: 600;
+  margin-top: 8px;
+}
+
+.comescolha-facts dd {
+  margin: 0;
+}
+
+.comescolha-facts dd p {
+  margin: 4px 0;
+}
+
+.comescolha-facts code {
+  overflow-wrap: anywhere;
+}
+
+.comescolha-copy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}

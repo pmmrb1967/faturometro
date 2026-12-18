@@ -1399,6 +1399,7 @@ export const t = {
         anyIncluded ? 'Despesas de cada mês' : 'Faturas de cada mês',
       chartLabel: (title: string, from: string, to: string) => `${title}, de ${from} a ${to}`,
       thisMonth: (month: string, amount: string) => `${month}: ${amount}`,
+      barLabel: (month: string, amount: string) => `${month}: ${amount}`,
       detail: 'Ver detalhe',
       firstInvoice: 'Carrega a primeira fatura para veres os últimos 12 meses.',
       firstInvoiceAction: 'Carregar fatura',
@@ -1424,7 +1425,7 @@ export const t = {
       contributions: (count: number) =>
         `${count === 1 ? 'Há 1 contribuição de layout' : `Há ${count} contribuições de layout`} por recolher no servidor. No PC, abre o projeto no Claude Code e escreve /novo-leitor: recolhe-as, cria o leitor com testes e pergunta antes de publicar. O aviso desaparece na sincronização seguinte.`,
       comEscolhaStale: (date: string) =>
-        `Administrador: as ligações ao COM.escolha não são verificadas desde ${date}. Confirma que o PC esteve ligado e vê o registo da tarefa semanal (docs/anacom-comescolha.md).`,
+        `Administrador: as ligações ao COM.escolha não são verificadas desde ${date}. Vê em Definições como correr a verificação agora.`,
     },
     messages: {
       loyaltyEnding: (label: string, date: string, days: number) =>
@@ -1805,6 +1806,24 @@ export const t = {
       offline: 'Sem ligação à internet. Tenta de novo quando tiveres rede.',
       unexpected: 'Não foi possível. Tenta de novo.',
     },
+  },
+  comEscolhaCheck: {
+    title: 'Verificação do COM.escolha (administrador)',
+    ok: (date: string) => `Última verificação: ${date}`,
+    late: (date: string) => `Atrasada: a última passou a ${date}`,
+    intro:
+      'Uma vez por semana, um script confirma que as ligações da app ao comparador da ANACOM ainda abrem as pesquisas com os filtros certos. A ANACOM só responde a um browser a sério, por isso o script corre no PC do responsável, com o Microsoft Edge, e não na app nem no servidor.',
+    whereLabel: 'Onde e quando',
+    where:
+      'Agendador de Tarefas do Windows, tarefa "Faturometro COM.escolha": às terças às 10:00. Se o PC estiver desligado, corre quando ligar.',
+    lastLabel: 'Última verificação que passou',
+    runLabel: 'Correr agora',
+    run: 'No PC do responsável, cola este comando no PowerShell. A app não o pode correr: um browser não lança programas no computador.',
+    copy: 'Copiar o comando',
+    copied: 'Copiado.',
+    after:
+      'Se passar, o script publica a nova data e a app atualiza-se em poucos minutos. Se um filtro deixar de funcionar, abre uma issue no GitHub.',
+    logLabel: 'Registo',
   },
   adminStats: {
     title: 'Utilização do servidor (administrador)',
