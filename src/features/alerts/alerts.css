@@ -1,11 +1,3 @@
-.alerts {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  display: grid;
-  gap: 10px;
-}
-
 .alert {
   display: grid;
   grid-template-columns: auto 1fr;
@@ -20,10 +12,6 @@
 
 .alert-warning {
   border-left-color: var(--warning);
-}
-
-.alert-info {
-  border-left-color: var(--accent);
 }
 
 .alert-icon {
@@ -41,37 +29,6 @@
 
 .alert-warning .alert-icon {
   background: var(--warning);
-}
-
-.alert-message {
-  color: var(--text);
-  text-decoration: none;
-  line-height: 1.45;
-}
-
-.alert-message:hover {
-  text-decoration: underline;
-}
-
-.alert-dismiss {
-  grid-column: 2;
-  justify-self: start;
-  min-height: 36px;
-  padding: 4px 12px;
-  font: inherit;
-  font-size: 0.9rem;
-  font-weight: 700;
-  color: var(--text);
-  background: transparent;
-  border: 2px solid var(--border);
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.alert-dismiss:focus-visible,
-.alert-message:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .guest-notice {
@@ -157,8 +114,4 @@
 .loyalty {
   margin-bottom: 24px;
   max-width: 28rem;
-}
-
-.home-link {
-  margin: 16px 0 0;
 }

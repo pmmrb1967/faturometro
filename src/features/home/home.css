@@ -2,6 +2,10 @@
 
 /* ---------- Alerts strip ---------- */
 
+.home-page {
+  container: home / inline-size;
+}
+
 .alerts-strip {
   position: sticky;
   top: 0;
@@ -21,16 +25,16 @@
   background: var(--strip-attention-bg);
 }
 
-.alerts-strip a {
+.alerts-strip-link {
   color: inherit;
   text-decoration: none;
 }
 
-.alerts-strip a:hover {
+.alerts-strip-link:hover {
   text-decoration: underline;
 }
 
-.alerts-strip a:focus-visible {
+.alerts-strip-link:focus-visible {
   outline: 3px solid currentColor;
   outline-offset: 2px;
 }
@@ -128,7 +132,10 @@
   .alerts-strip {
     top: var(--topbar-height, 0px);
   }
+}
 
+/* The layout follows the width Início really has (the side menu takes some on tablets). */
+@container home (min-width: 720px) {
   .alerts-strip-compact {
     display: none;
   }
@@ -312,8 +319,8 @@ a.alerts-row-message:focus-visible {
   justify-content: space-between;
 }
 
-.home-card-head a,
-.home-card a {
+.home-card a:not([class]),
+.home-card-foot {
   font-weight: 700;
   color: var(--accent);
 }
@@ -321,6 +328,13 @@ a.alerts-row-message:focus-visible {
 .home-label {
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.home-big,
+.home-year-totals dd,
+.home-upcoming-list strong,
+.home-type-value {
+  white-space: nowrap;
 }
 
 .home-big {
@@ -508,8 +522,58 @@ a.alerts-row-message:focus-visible {
   align-self: flex-start;
 }
 
-/* Tablets and up: every card, two columns. */
-@media (min-width: 768px) {
+/* Phones: tighter, so the strip and every card fit the first screen. */
+@container home (max-width: 559px) {
+  .home-cards {
+    gap: 10px;
+  }
+
+  .home-card {
+    gap: 4px;
+    padding: 12px 14px;
+  }
+
+  .home-big {
+    font-size: 1.7rem;
+  }
+
+  .home-year-totals dd {
+    font-size: 1.2rem;
+  }
+
+  /* The split bar and its legend say it; screen readers still get the title. */
+  .home-types-title,
+  .home-type-full {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .home-year .home-card-foot {
+    display: none;
+  }
+
+  .home-bars {
+    height: 80px;
+  }
+}
+
+@container home (min-width: 560px) {
+  .home-type-short,
+  .home-social-tariff {
+    display: none;
+  }
+}
+
+.home-social-tariff {
+  margin: 16px 0 0;
+}
+
+/* Wider: every card, two columns. */
+@container home (min-width: 560px) {
   .home-cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 16px;
@@ -569,7 +633,9 @@ a.alerts-row-message:focus-visible {
   .content:has(.home-page) {
     max-width: 1200px;
   }
+}
 
+@container home (min-width: 900px) {
   .home-cards {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-template-rows: auto minmax(0, 1fr);

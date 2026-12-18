@@ -110,7 +110,7 @@ export function HouseholdSection() {
   const difference = previous === undefined ? 0 : summary.totalCents - previous;
 
   return (
-    <section aria-labelledby="household-title">
+    <section id="detalhe" aria-labelledby="household-title">
       <h2 id="household-title" className="section-title">
         {copy.title[period](years.shown)}
       </h2>
@@ -128,26 +128,29 @@ export function HouseholdSection() {
           </button>
         ))}
       </div>
-      {hasExpenses && (
-        <label className="household-toggle">
-          <input
-            type="checkbox"
-            checked={includes.withExpenses}
-            onChange={(event) => setIncludes({ withExpenses: event.target.checked })}
-          />
-          {copy.withExpenses}
-        </label>
-      )}
-      {hasOneOff && (
-        <label className="household-toggle">
-          <input
-            type="checkbox"
-            checked={includes.withOneOff}
-            onChange={(event) => setIncludes({ withOneOff: event.target.checked })}
-          />
-          {copy.withOneOff}
-        </label>
-      )}
+      {/* Início's "mudar" link scrolls here. */}
+      <div id="detalhe-incluir">
+        {hasExpenses && (
+          <label className="household-toggle">
+            <input
+              type="checkbox"
+              checked={includes.withExpenses}
+              onChange={(event) => setIncludes({ withExpenses: event.target.checked })}
+            />
+            {copy.withExpenses}
+          </label>
+        )}
+        {hasOneOff && (
+          <label className="household-toggle">
+            <input
+              type="checkbox"
+              checked={includes.withOneOff}
+              onChange={(event) => setIncludes({ withOneOff: event.target.checked })}
+            />
+            {copy.withOneOff}
+          </label>
+        )}
+      </div>
       <dl className="facts household-facts">
         <div>
           <dt>{anyExtra ? copy.invoicesTotal : copy.total}</dt>

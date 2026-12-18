@@ -1404,7 +1404,6 @@ export const t = {
       firstInvoice: 'Carrega a primeira fatura para veres os últimos 12 meses.',
       firstInvoiceAction: 'Carregar fatura',
     },
-    detail: 'Detalhe',
   },
   alerts: {
     title: 'Avisos',

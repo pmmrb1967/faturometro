@@ -75,7 +75,7 @@ export function YearCards() {
             </>
           )}
         </p>
-        <h3>{copy.byType}</h3>
+        <h3 className="home-types-title">{copy.byType}</h3>
         {/* Phones: one bar split by type. */}
         <div className="home-split" aria-hidden="true">
           {byType.map(({ key, totalCents }) => (
@@ -97,7 +97,16 @@ export function YearCards() {
                   style={{ background: typeColor(key) }}
                   aria-hidden="true"
                 />
-                {typeLabel(key)}
+                {key === 'telecom' ? (
+                  <>
+                    <span className="home-type-full">{typeLabel(key)}</span>
+                    <span className="home-type-short" aria-hidden="true">
+                      {t.household.telecomShort}
+                    </span>
+                  </>
+                ) : (
+                  typeLabel(key)
+                )}
               </span>
               <span className="home-type-value">
                 <strong>{formatCents(totalCents)}</strong>{' '}

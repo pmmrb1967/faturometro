@@ -72,7 +72,13 @@ export function AlertsStrip({
         </span>
         <strong className="alerts-strip-summary">{summary}</strong>
         <span className="alerts-strip-message" aria-live={rotation.manual ? 'polite' : 'off'}>
-          {current?.href ? <Link to={current.href}>{message}</Link> : message}
+          {current?.href ? (
+            <Link to={current.href} className="alerts-strip-link">
+              {message}
+            </Link>
+          ) : (
+            message
+          )}
         </span>
         {state.rotating.length > 1 && (
           <>
