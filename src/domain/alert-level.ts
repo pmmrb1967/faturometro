@@ -68,10 +68,10 @@ export function sortStripItems<T extends StripItem>(items: readonly T[]): T[] {
 }
 
 /** The strip's colour, the counts per level, and the items it rotates through. */
-export function stripState(items: readonly StripItem[]): {
+export function stripState<T extends StripItem>(items: readonly T[]): {
   level: AlertLevel | 'ok';
   counts: Record<AlertLevel, number>;
-  rotating: StripItem[];
+  rotating: T[];
 } {
   const counts: Record<AlertLevel, number> = { urgent: 0, attention: 0, info: 0 };
   for (const entry of items) counts[entry.level] += 1;

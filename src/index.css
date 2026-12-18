@@ -9,6 +9,13 @@
   --danger: #b3261e;
   /* Warnings that are not errors (deadlines, missing backup); same in dark mode. */
   --warning: #b26a00;
+  /* Alerts strip on Início: white text on these passes 4.5:1. */
+  --strip-urgent-bg: #b3261e;
+  --strip-urgent-fg: #ffffff;
+  --strip-attention-bg: #8a5200;
+  --strip-attention-fg: #ffffff;
+  --strip-ok-bg: var(--accent-soft);
+  --strip-ok-fg: var(--accent-deep);
   /* Brand accents (mostly the landing page): deep green band, amber highlight and focus,
      the slightly green page background, and a stronger rule. */
   --accent-deep: #173f33;
@@ -49,6 +56,9 @@
     --kind-invoice: #6fc3a2;
     --kind-expense: #8fb6ec;
     --kind-oneoff: #d3a4e6;
+    --strip-urgent-bg: #8c1d18;
+    --strip-attention-bg: #7a4a00;
+    --strip-ok-fg: var(--text);
   }
 }
 

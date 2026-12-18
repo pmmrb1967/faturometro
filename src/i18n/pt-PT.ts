@@ -1348,6 +1348,64 @@ export const t = {
     forecastNote:
       'Para cada contrato ativo: na luz, gás e água com um ano de faturas, o mesmo que no último ano; nos outros, o custo por dia das últimas faturas. Não conta com aumentos futuros. Cada fatura conta no mês em que foi emitida.',
   },
+  home: {
+    alerts: {
+      urgent: (n: number) => (n === 1 ? '1 urgente' : `${n} urgentes`),
+      attention: (n: number) => `${n} de atenção`,
+      ok: 'Está tudo em dia',
+      okInfo: (n: number) => (n === 1 ? '1 aviso para saberes' : `${n} avisos para saberes`),
+      none: 'Sem avisos',
+      position: (i: number, n: number) => `${i} de ${n}`,
+      previous: 'Aviso anterior',
+      next: 'Aviso seguinte',
+      pause: 'Pausar os avisos',
+      openAll: (n: number) => (n === 1 ? 'Ver o aviso' : `Ver os ${n} avisos`),
+      stripLabel: (summary: string) => `Avisos: ${summary}. Abrir a lista`,
+      stripRegion: 'Avisos',
+      panelTitle: (n: number) => `Avisos (${n})`,
+      groups: {
+        urgent: 'Urgente: até 7 dias',
+        attention: 'Atenção',
+        info: 'Para saberes',
+      },
+      dismiss: 'Dispensar aviso',
+      dismissInfo: 'Dispensar os informativos',
+      close: 'Fechar',
+    },
+    cards: {
+      open: 'Abrir Este mês',
+      toPay: 'Por pagar',
+      paidOf: (paid: string, total: string) => `Pago ${paid} de ${total}`,
+      income: (amount: string) => `Receitas ${amount}`,
+      balance: 'Saldo',
+      next: (name: string, date: string) => `Próximo: ${name}, ${date}`,
+      upcoming: 'Próximos pagamentos',
+      upcomingNone: 'Nada por pagar até ao fim do mês.',
+      seeAll: 'Ver todos',
+      year: 'Últimos 12 meses',
+      total: 'Total',
+      forecast: 'Próximos 12 meses',
+      includesLine: (expenses: boolean, oneOff: boolean) =>
+        expenses && oneOff
+          ? 'Faturas, despesas sem fatura e gastos pontuais'
+          : expenses
+            ? 'Faturas e despesas sem fatura'
+            : oneOff
+              ? 'Faturas e gastos pontuais'
+              : 'Só faturas',
+      change: 'mudar',
+      changeLabel: 'Mudar o que os totais contam',
+      byType: 'Por tipo de despesa',
+      chartTitle: (anyIncluded: boolean) =>
+        anyIncluded ? 'Despesas de cada mês' : 'Faturas de cada mês',
+      chartLabel: (title: string, from: string, to: string) => `${title}, de ${from} a ${to}`,
+      thisMonth: (month: string, amount: string) => `${month}: ${amount}`,
+      detail: 'Ver detalhe',
+      firstInvoice: 'Carrega a primeira fatura para veres os últimos 12 meses.',
+      firstInvoiceAction: 'Carregar fatura',
+    },
+    detail: 'Detalhe',
+  },
   alerts: {
     title: 'Avisos',
     empty: 'Sem avisos. Quando algo mudar nos teus contratos, aparece aqui.',
