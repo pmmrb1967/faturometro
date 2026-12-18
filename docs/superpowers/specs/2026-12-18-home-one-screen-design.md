@@ -1,6 +1,6 @@
 # Início numa só vista: faixa de avisos e cartões
 
-Data: 2026-12-18 · Estado: proposta, à espera de aprovação · Desenhos: canvas "Faturómetro — Início numa só vista" (opção A)
+Data: 2026-12-18 · Estado: aprovado · Desenhos: canvas "Faturómetro — Início numa só vista" (opção A)
 
 ## Porquê
 
@@ -98,8 +98,10 @@ Ficam numa grelha que ocupa a altura que sobra do ecrã:
    - barras horizontais por tipo de despesa;
    - a ligação para a tarifa social.
 
-   Usa sempre os últimos 12 meses, só com faturas: os separadores e as caixas ficam no detalhe. No telemóvel ficam dois valores pequenos e uma barra única dividida por tipo, com legenda.
-4. **Faturas de cada mês** (ocupa 2 colunas no PC): barras simples de 12 meses, com o mês corrente realçado, o valor desse mês e a ligação "Ver detalhe".
+   Usa sempre os últimos 12 meses (os separadores de período ficam no detalhe). Inclui as despesas periódicas sem fatura e os gastos e despesas pontuais conforme as caixas "Incluir…" do detalhe, que são a mesma escolha deste dispositivo. Por baixo do total, uma linha diz o que conta ("Só faturas · mudar", "Faturas e despesas sem fatura · mudar", …); "mudar" leva às caixas no detalhe. No telemóvel ficam dois valores pequenos e uma barra única dividida por tipo, com legenda.
+4. **Faturas de cada mês** (ocupa 2 colunas no PC): barras simples de 12 meses, com o mês corrente realçado, o valor desse mês e a ligação "Ver detalhe". Segue a mesma escolha das caixas; com despesas incluídas passa a chamar-se "Despesas de cada mês".
+
+**Escolha partilhada.** As duas escolhas "Incluir…" (hoje `useState` e `localStorage` dentro de `HouseholdSection`, com as chaves `faturometro.household.withExpenses` e `withOneOff`) passam para um hook partilhado (`useHouseholdIncludes`), com as mesmas chaves, para os cartões e o detalhe se atualizarem juntos. As caixas não entram no cartão: ocupariam duas linhas no primeiro ecrã do telemóvel.
 
 Sem faturas, os cartões 3 e 4 dão lugar a um cartão "Carrega a primeira fatura", com a mesma ação que a página de Faturas.
 
@@ -121,7 +123,7 @@ Por baixo do primeiro ecrã, na mesma página, fica a secção "Detalhe" (`id="d
 ## Decisões minhas, para confirmares
 
 - A faixa existe só no Início, não em todas as páginas.
-- Os cartões mostram sempre os últimos 12 meses, só com faturas. Os separadores ficam no detalhe.
+- Os cartões mostram sempre os últimos 12 meses; incluem despesas sem fatura e pontuais conforme as caixas do detalhe (confirmado pelo utilizador).
 - Urgente quer dizer 7 dias. O aviso da leitura do contador conta como urgente quando a janela está a ≤7 dias.
 - A rotação é de 6 s e só entre os avisos urgentes e de atenção.
 
