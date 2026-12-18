@@ -12,6 +12,7 @@ import { backupNow, useAutoBackupState } from '../backup/auto-backup-store';
 import { BACKUP_ANCHOR } from '../backup/backup';
 import { useBackupStatus } from '../backup/use-backup-status';
 import { HouseholdSection } from '../household/HouseholdSection';
+import { alertHref } from './alert-href';
 import { GuestHomeNotice } from './GuestHomeNotice';
 import { dismissAlert, refreshAlerts, today } from './refresh';
 import './alerts.css';
@@ -123,22 +124,7 @@ export function HomePage() {
             <span className="alert-icon" aria-hidden="true">
               {alert.severity === 'warning' ? '!' : 'i'}
             </span>
-            <Link
-              to={
-                // Paid marks are set on "Este mês"; the offer is in Comparar, electricity tab;
-                // warranties are a tab of Contratos; an E-Redes mismatch opens the complaint letter.
-                alert.kind === 'payment_due'
-                  ? '/app/mes?separador=despesas'
-                  : alert.kind === 'cheaper_offer'
-                    ? '/app/comparar?separador=luz'
-                    : alert.kind === 'warranty_ending' || alert.kind === 'warranty_proof'
-                      ? '/app/contratos?separador=garantias'
-                      : alert.kind === 'eredes_mismatch'
-                        ? `/app/contratos/${alert.contractId}?carta=estimated_reading&fatura=${encodeURIComponent(String(alert.data?.invoiceId ?? ''))}`
-                        : `/app/contratos/${alert.contractId}`
-              }
-              className="alert-message"
-            >
+            <Link to={alertHref(alert)} className="alert-message">
               {alert.message}
             </Link>
             <button

@@ -199,3 +199,8 @@ export async function dismissAlert(repos: Repositories, id: string): Promise<voi
   const alert = await repos.alerts.get(id);
   if (alert) await repos.alerts.put({ ...alert, dismissedAt: new Date().toISOString() });
 }
+
+/** Dismisses several alerts at once ("Dispensar os informativos"). */
+export async function dismissAlerts(repos: Repositories, ids: readonly string[]): Promise<void> {
+  for (const id of ids) await dismissAlert(repos, id);
+}

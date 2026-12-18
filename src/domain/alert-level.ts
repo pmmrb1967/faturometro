@@ -58,7 +58,7 @@ export function alertLevel(
 }
 
 /** Most pressing first: by level, then the nearest deadline, then the newest. */
-export function sortStripItems(items: readonly StripItem[]): StripItem[] {
+export function sortStripItems<T extends StripItem>(items: readonly T[]): T[] {
   return [...items].sort(
     (a, b) =>
       LEVELS.indexOf(a.level) - LEVELS.indexOf(b.level) ||
