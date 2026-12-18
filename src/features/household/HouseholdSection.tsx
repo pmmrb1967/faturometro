@@ -1,23 +1,15 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import { useState } from 'react';
 import { BarChart, type Bar, type Series } from '../../components/BarChart';
 import type { Sector } from '../../domain/types';
-import {
-  expensesYear,
-  HOUSEHOLD_PERIODS,
-  householdSummary,
-  oneOffYear,
-  type ExpensesYear,
-  type HouseholdPeriod,
-} from '../../domain/household';
-import { countedTransactions } from '../../domain/month';
+import { HOUSEHOLD_PERIODS, type HouseholdPeriod } from '../../domain/household';
 import { t } from '../../i18n/pt-PT';
 import { formatMonthShort } from '../../lib/dates';
 import { formatCents } from '../../lib/money';
 import { today } from '../alerts/refresh';
 import { useSession } from '../auth/session-context';
-import { totalSwitchSavings } from '../contracts/switch-view';
 import { useRememberedOrder } from '../month/use-remembered-order';
+import { useHouseholdIncludes } from './includes-store';
+import { useHouseholdData } from './use-household-data';
 // The period tabs (`.compare-tabs`) are styled there.
 import '../compare/compare.css';
 import './household.css';
@@ -37,30 +29,6 @@ const EXPENSES = 'expenses';
 const ONE_OFF = 'oneOff';
 const euros = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
 const percent = new Intl.NumberFormat('pt-PT', { maximumFractionDigits: 0 });
-/** Per-device choice: show expenses without an invoice on the chart and totals. */
-const WITH_EXPENSES_KEY = 'faturometro.household.withExpenses';
-/** Per-device choice: show one-off expenses and purchases (works, appliances, fuel) too. */
-const WITH_ONE_OFF_KEY = 'faturometro.household.withOneOff';
-
-function saved(key: string): boolean {
-  try {
-    return localStorage.getItem(key) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function remember(key: string, on: boolean) {
-  try {
-    localStorage.setItem(key, on ? '1' : '0');
-  } catch {
-    // Not remembered on this device; the choice still applies now.
-  }
-}
-
-const hasAny = (year: ExpensesYear | null): year is ExpensesYear =>
-  year !== null && (year.totalCents !== 0 || year.forecastCents !== 0);
-
 /** The year a period shows, and the one it is compared with. */
 function periodYears(period: HouseholdPeriod, date: string) {
   const year = Number(date.slice(0, 4));
@@ -84,41 +52,18 @@ export function HouseholdSection() {
       item !== 'lastYear' || (firstInvoice !== undefined && firstInvoice <= `${lastYear}-12-31`),
   );
   const period: HouseholdPeriod = periods.includes(chosen) ? chosen : 'last12';
-  const [withExpenses, setWithExpenses] = useState(() => saved(WITH_EXPENSES_KEY));
-  const [withOneOff, setWithOneOff] = useState(() => saved(WITH_ONE_OFF_KEY));
-  const summary = useLiveQuery(async () => {
-    if (!session) return null;
-    const [contracts, invoices, expenses, transactions] = await Promise.all([
-      session.repos.contracts.list(),
-      session.repos.invoices.list(),
-      session.repos.expenses.list(),
-      session.repos.transactions.list(),
-    ]);
-    if (invoices.length === 0) return null;
-    const date = today();
-    // One-off expenses typed before they were moved to the purchases are moved at sign-in.
-    const recurring = expenses.filter((expense) => !expense.oneOff);
-    const oneOff = countedTransactions(transactions, invoices);
-    return {
-      ...householdSummary({ contracts, invoices, today: date, period }),
-      expenses: recurring.length > 0 ? expensesYear(recurring, date, period) : null,
-      oneOff: oneOff.length > 0 ? oneOffYear(oneOff, date, period) : null,
-      switchSavingCents: await totalSwitchSavings(session.repos),
-    };
-  }, [session, period]);
+  const [includes, setIncludes] = useHouseholdIncludes();
+  const summary = useHouseholdData(period);
   if (!summary) return null;
 
   const years = periodYears(period, today());
   const against = copy.against[period](years.before);
 
-  const hasExpenses = hasAny(summary.expenses);
-  const hasOneOff = hasAny(summary.oneOff);
-  const expenses = hasExpenses && withExpenses ? summary.expenses : null;
-  const oneOff = hasOneOff && withOneOff ? summary.oneOff : null;
+  const { hasExpenses, hasOneOff, expenses, oneOff } = summary;
   const anyExtra = expenses !== null || oneOff !== null;
   const extras = copy.extras(expenses !== null, oneOff !== null);
   const named = copy.extrasNamed(expenses !== null, oneOff !== null);
-  const grandTotal = summary.totalCents + (expenses?.totalCents ?? 0) + (oneOff?.totalCents ?? 0);
+  const grandTotal = summary.grandTotalCents;
 
   const bars: Bar[] = summary.months.map(({ month, totalCents, bySector }, index) => {
     const label = formatMonthShort(`${month}-01`);
@@ -194,11 +139,8 @@ export function HouseholdSection() {
         <label className="household-toggle">
           <input
             type="checkbox"
-            checked={withExpenses}
-            onChange={(event) => {
-              setWithExpenses(event.target.checked);
-              remember(WITH_EXPENSES_KEY, event.target.checked);
-            }}
+            checked={includes.withExpenses}
+            onChange={(event) => setIncludes({ withExpenses: event.target.checked })}
           />
           {copy.withExpenses}
         </label>
@@ -207,11 +149,8 @@ export function HouseholdSection() {
         <label className="household-toggle">
           <input
             type="checkbox"
-            checked={withOneOff}
-            onChange={(event) => {
-              setWithOneOff(event.target.checked);
-              remember(WITH_ONE_OFF_KEY, event.target.checked);
-            }}
+            checked={includes.withOneOff}
+            onChange={(event) => setIncludes({ withOneOff: event.target.checked })}
           />
           {copy.withOneOff}
         </label>
@@ -236,13 +175,7 @@ export function HouseholdSection() {
         {anyExtra && (
           <div>
             <dt>{copy.forecastWithExpenses(named)}</dt>
-            <dd>
-              {formatCents(
-                (summary.forecastCents ?? 0) +
-                  (expenses?.forecastCents ?? 0) +
-                  (oneOff?.forecastCents ?? 0),
-              )}
-            </dd>
+            <dd>{formatCents(summary.grandForecastCents)}</dd>
           </div>
         )}
       </dl>
