@@ -26,6 +26,26 @@ export function AlertsPanel({
   const { session } = useSession();
   const autoBackup = useAutoBackupState();
   const dialog = useRef<HTMLDialogElement>(null);
+  const title = useRef<HTMLHeadingElement>(null);
+  /** Position of the dismissed alert's ×: focus goes to the one that takes its place. */
+  const refocus = useRef<{ at: number; count: number } | null>(null);
+
+  useEffect(() => {
+    const pending = refocus.current;
+    // Wait for the list to lose the dismissed alert(s).
+    if (pending === null || !dialog.current || items.length >= pending.count) return;
+    refocus.current = null;
+    const at = pending.at;
+    const buttons = dialog.current.querySelectorAll<HTMLButtonElement>('[data-dismiss]');
+    (buttons[Math.min(at, buttons.length - 1)] ?? title.current)?.focus();
+  }, [items]);
+
+  function dismiss(id: string, button: HTMLButtonElement) {
+    if (!session || !dialog.current) return;
+    const at = [...dialog.current.querySelectorAll('[data-dismiss]')].indexOf(button);
+    refocus.current = { at, count: items.length };
+    void dismissAlert(session.repos, id);
+  }
 
   useEffect(() => {
     const element = dialog.current;
@@ -47,7 +67,9 @@ export function AlertsPanel({
       onClose={onClose}
     >
       <div className="alerts-panel-head">
-        <h2 id="alerts-panel-title">{copy.panelTitle(items.length)}</h2>
+        <h2 id="alerts-panel-title" ref={title} tabIndex={-1}>
+          {copy.panelTitle(items.length)}
+        </h2>
         <button type="button" className="icon-button" aria-label={copy.close} onClick={onClose}>
           ×
         </button>
@@ -88,8 +110,9 @@ export function AlertsPanel({
                         type="button"
                         className="icon-button"
                         aria-label={copy.dismiss}
+                        data-dismiss
                         // Alerts are worked out on this device: dismissing one is allowed in a shared profile too.
-                        onClick={() => void dismissAlert(session.repos, item.alertId!)}
+                        onClick={(event) => dismiss(item.alertId!, event.currentTarget)}
                       >
                         ×
                       </button>
@@ -108,7 +131,11 @@ export function AlertsPanel({
             <button
               type="button"
               className="action-secondary action-wide"
-              onClick={() => void dismissAlerts(session.repos, infoIds)}
+              onClick={() => {
+                // The button goes away with them: focus the first × left, else the title.
+                refocus.current = { at: 0, count: items.length };
+                void dismissAlerts(session.repos, infoIds);
+              }}
             >
               {copy.dismissInfo}
             </button>

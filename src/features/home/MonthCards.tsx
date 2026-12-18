@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useMemo } from 'react';
 import { Link } from 'react-router';
 import { countedTransactions, monthOf } from '../../domain/month';
 import { upcomingPayments } from '../../domain/upcoming';
@@ -6,9 +6,10 @@ import { t } from '../../i18n/pt-PT';
 import { formatMonth } from '../../lib/dates';
 import { formatCents } from '../../lib/money';
 import { today } from '../alerts/refresh';
-import { useSession } from '../auth/session-context';
+import { incomeMonth } from '../../domain/income';
+import { useHomeLists } from './home-lists';
 import { itemName, type ItemNameData } from '../month/item-name';
-import { useMonthTotals } from '../month/use-month-totals';
+import { summaryOf } from '../month/use-month-totals';
 
 const copy = t.home.cards;
 const UPCOMING = 6;
@@ -16,45 +17,30 @@ const UPCOMING = 6;
 /** "21-12" from "2026-12-21". */
 const dayMonth = (date: string) => `${date.slice(8, 10)}-${date.slice(5, 7)}`;
 
-/** What `itemName` needs, for the upcoming payments. */
-function useNameData(): ItemNameData | undefined {
-  const { session } = useSession();
-  return useLiveQuery(async () => {
-    if (!session) return undefined;
-    const repos = session.repos;
-    const [invoices, contracts, providers, expenses, transactions, categories] = await Promise.all([
-      repos.invoices.list(),
-      repos.contracts.list(),
-      repos.providers.list(),
-      repos.expenses.list(),
-      repos.transactions.list(),
-      repos.categories.list(),
-    ]);
-    return {
-      invoices: new Map(invoices.map((invoice) => [invoice.id, invoice])),
-      contracts: new Map(contracts.map((contract) => [contract.id, contract])),
-      providers: new Map(providers.map((provider) => [provider.id, provider])),
-      expenses,
-      transactions: countedTransactions(transactions, invoices),
-      categories,
-    };
-  }, [session]);
-}
-
 /** This month as "Este mês" counts it, and what is still to pay from today on. */
 function useMonthCardData() {
-  const date = today();
-  const month = monthOf(date);
-  const totals = useMonthTotals(month);
-  const names = useNameData();
-  if (!totals || !names) return null;
-  const upcoming = upcomingPayments(totals.summary, date, UPCOMING).map((item) => ({
-    key: item.paymentId,
-    name: itemName(item, names),
-    date: dayMonth(item.date),
-    amount: `${item.kind === 'forecast' ? '≈ ' : ''}${formatCents(item.amountCents)}`,
-  }));
-  return { month, ...totals, upcoming };
+  const lists = useHomeLists();
+  return useMemo(() => {
+    if (!lists) return null;
+    const date = today();
+    const month = monthOf(date);
+    const summary = summaryOf(lists, date)(month);
+    const names: ItemNameData = {
+      invoices: new Map(lists.invoices.map((invoice) => [invoice.id, invoice])),
+      contracts: new Map(lists.contracts.map((contract) => [contract.id, contract])),
+      providers: new Map(lists.providers.map((provider) => [provider.id, provider])),
+      expenses: lists.expenses,
+      transactions: countedTransactions(lists.transactions, lists.invoices),
+      categories: lists.categories,
+    };
+    const upcoming = upcomingPayments(summary, date, UPCOMING).map((item) => ({
+      key: item.paymentId,
+      name: itemName(item, names),
+      date: dayMonth(item.date),
+      amount: `${item.kind === 'forecast' ? '≈ ' : ''}${formatCents(item.amountCents)}`,
+    }));
+    return { month, summary, income: incomeMonth(month, lists.incomes), upcoming };
+  }, [lists]);
 }
 
 /** The month card and the upcoming payments card of Início. */

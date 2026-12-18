@@ -1,18 +1,13 @@
+import type { FocusEvent } from 'react';
 import { Link } from 'react-router';
 import { stripState } from '../../domain/alert-level';
 import { t } from '../../i18n/pt-PT';
+import { stripText } from './strip-text';
 import { useRotation } from './use-rotation';
 import type { HomeStripItem } from './use-strip-items';
 
 const copy = t.home.alerts;
 const ROTATE_MS = 6000;
-
-/** "2 urgentes", "3 de atenção", "Está tudo em dia". */
-function stripSummary(state: ReturnType<typeof stripState>): string {
-  if (state.level === 'urgent') return copy.urgent(state.counts.urgent);
-  if (state.level === 'attention') return copy.attention(state.counts.attention);
-  return copy.ok;
-}
 
 /**
  * The alerts of Início in one line, coloured by the most pressing one: it
@@ -28,16 +23,15 @@ export function AlertsStrip({
   const state = stripState(items);
   const rotation = useRotation(state.rotating.length, ROTATE_MS);
   const current = state.rotating[rotation.index];
-  const summary = stripSummary(state);
+  const { summary, message, compact, label } = stripText(state, current);
   const total = items.length;
-  const message = current
-    ? current.message
-    : state.counts.info > 0
-      ? copy.okInfo(state.counts.info)
-      : copy.none;
   const icon = state.level === 'ok' ? '✓' : '!';
   const holdOn = () => rotation.hold(true);
   const holdOff = () => rotation.hold(false);
+  // Only keyboard focus holds it: focus put back on the bar after a tap (closing the list) does not.
+  const focusIn = (event: FocusEvent<HTMLElement>) => {
+    if (event.target.matches(':focus-visible')) holdOn();
+  };
 
   return (
     <section
@@ -45,20 +39,20 @@ export function AlertsStrip({
       aria-label={copy.stripRegion}
       onPointerEnter={holdOn}
       onPointerLeave={holdOff}
-      onFocus={holdOn}
+      onFocus={focusIn}
       onBlur={holdOff}
     >
       {/* Phones: the whole strip is one button that opens the list. */}
       <button
         type="button"
         className="alerts-strip-compact"
-        aria-label={copy.stripLabel(`${summary}, ${message}`)}
+        aria-label={copy.stripLabel(label)}
         onClick={onOpen}
       >
         <span className="alerts-strip-icon" aria-hidden="true">
           {icon}
         </span>
-        <span className="alerts-strip-message">{message}</span>
+        <span className="alerts-strip-message">{compact}</span>
         {total > 0 && (
           <span className="alerts-strip-count" aria-hidden="true">
             {total} ▾
@@ -66,12 +60,17 @@ export function AlertsStrip({
         )}
       </button>
 
+      {/* Always in the page, so screen readers announce what the arrows bring; silent while it rotates by itself. */}
+      <span className="visually-hidden" aria-live="polite">
+        {rotation.manual ? message : ''}
+      </span>
+
       <div className="alerts-strip-wide">
         <span className="alerts-strip-icon" aria-hidden="true">
           {icon}
         </span>
         <strong className="alerts-strip-summary">{summary}</strong>
-        <span className="alerts-strip-message" aria-live={rotation.manual ? 'polite' : 'off'}>
+        <span className="alerts-strip-message">
           {current?.href ? (
             <Link to={current.href} className="alerts-strip-link">
               {message}

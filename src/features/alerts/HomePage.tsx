@@ -8,6 +8,7 @@ import { useBackupStatus } from '../backup/use-backup-status';
 import { AlertsPanel } from '../home/AlertsPanel';
 import { AlertsStrip } from '../home/AlertsStrip';
 import { HomeCards } from '../home/HomeCards';
+import { HomeListsProvider } from '../home/HomeListsProvider';
 import { useStripItems } from '../home/use-strip-items';
 import { HouseholdSection } from '../household/HouseholdSection';
 import { GuestHomeNotice } from './GuestHomeNotice';
@@ -39,8 +40,10 @@ export function HomePage() {
         })}
         onClose={() => setPanelOpen(false)}
       />
-      <HomeCards />
-      <HouseholdSection />
+      <HomeListsProvider>
+        <HomeCards />
+        <HouseholdSection />
+      </HomeListsProvider>
       {/* Phones: the year card leaves it out to fit the first screen. */}
       <p className="home-social-tariff">
         <Link to="/app/tarifa-social">{t.socialTariff.homeLink}</Link>

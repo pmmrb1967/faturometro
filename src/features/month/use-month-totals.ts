@@ -23,10 +23,10 @@ function useTotalsData() {
   }, [session]);
 }
 
-type TotalsData = NonNullable<ReturnType<typeof useTotalsData>>;
+export type TotalsData = NonNullable<ReturnType<typeof useTotalsData>>;
 
 /** A month as "Este mês" counts it: forecasts and what is still to pay included. */
-function summaryOf(data: TotalsData, date: string) {
+export function summaryOf(data: TotalsData, date: string) {
   const recurring = data.expenses.filter((expense) => !expense.oneOff);
   const forecasts = forecastInvoices(data.contracts, data.invoices, date);
   const transactions = countedTransactions(data.transactions, data.invoices);

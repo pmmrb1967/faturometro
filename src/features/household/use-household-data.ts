@@ -1,4 +1,4 @@
-import { useLiveQuery } from 'dexie-react-hooks';
+import { useMemo } from 'react';
 import {
   expensesYear,
   householdSummary,
@@ -10,8 +10,7 @@ import {
 import { countedTransactions } from '../../domain/month';
 import type { Sector } from '../../domain/types';
 import { today } from '../alerts/refresh';
-import { useSession } from '../auth/session-context';
-import { totalSwitchSavings } from '../contracts/switch-view';
+import { useHomeLists } from '../home/home-lists';
 import { useHouseholdIncludes, type Includes } from './includes-store';
 
 /** A sector, or the expenses without an invoice, or the one-off expenses. */
@@ -23,19 +22,15 @@ const hasAny = (year: ExpensesYear | null): year is ExpensesYear =>
 /**
  * The household over a period: the invoices, and the expenses without an
  * invoice and one-off expenses the include choices let in. `null` without
- * invoices, `undefined` while loading. Shared by Início's cards and the detail.
+ * invoices, `undefined` while loading. Computed from the lists Início reads
+ * once (`HomeListsProvider`), so the cards and the detail share one read.
  */
 export function useHouseholdData(period: HouseholdPeriod) {
-  const { session } = useSession();
+  const lists = useHomeLists();
   const [includes] = useHouseholdIncludes();
-  const raw = useLiveQuery(async () => {
-    if (!session) return null;
-    const [contracts, invoices, expenses, transactions] = await Promise.all([
-      session.repos.contracts.list(),
-      session.repos.invoices.list(),
-      session.repos.expenses.list(),
-      session.repos.transactions.list(),
-    ]);
+  const raw = useMemo(() => {
+    if (!lists) return undefined;
+    const { contracts, invoices, expenses, transactions } = lists;
     if (invoices.length === 0) return null;
     const date = today();
     // One-off expenses typed before they were moved to the purchases are moved at sign-in.
@@ -45,17 +40,14 @@ export function useHouseholdData(period: HouseholdPeriod) {
       ...householdSummary({ contracts, invoices, today: date, period }),
       allExpenses: recurring.length > 0 ? expensesYear(recurring, date, period) : null,
       allOneOff: oneOff.length > 0 ? oneOffYear(oneOff, date, period) : null,
-      switchSavingCents: await totalSwitchSavings(session.repos),
     };
-  }, [session, period]);
-  if (!raw) return raw;
-  return withIncludes(raw, includes);
+  }, [lists, period]);
+  return useMemo(() => (raw ? withIncludes(raw, includes) : raw), [raw, includes]);
 }
 
 type RawHousehold = HouseholdSummary & {
   allExpenses: ExpensesYear | null;
   allOneOff: ExpensesYear | null;
-  switchSavingCents: number | null;
 };
 
 function withIncludes(raw: RawHousehold, includes: Includes) {

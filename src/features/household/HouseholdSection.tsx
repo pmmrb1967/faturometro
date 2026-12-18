@@ -7,6 +7,8 @@ import { formatMonthShort } from '../../lib/dates';
 import { formatCents } from '../../lib/money';
 import { today } from '../alerts/refresh';
 import { useSession } from '../auth/session-context';
+import { totalSwitchSavings } from '../contracts/switch-view';
+import { useHomeLists } from '../home/home-lists';
 import { useRememberedOrder } from '../month/use-remembered-order';
 import { useHouseholdIncludes } from './includes-store';
 import { useHouseholdData } from './use-household-data';
@@ -40,10 +42,12 @@ function periodYears(period: HouseholdPeriod, date: string) {
 export function HouseholdSection() {
   const { session } = useSession();
   const [chosen, setPeriod] = useRememberedOrder('faturometro.household.period', HOUSEHOLD_PERIODS);
+  const lists = useHomeLists();
   // Without invoices from last year, there is no "last year" to show.
-  const firstInvoice = useLiveQuery(
-    async () =>
-      session ? (await session.repos.invoices.list()).map((i) => i.issueDate).sort()[0] : undefined,
+  const firstInvoice = lists?.invoices.map((invoice) => invoice.issueDate).sort()[0];
+  // Only the detail shows what changing supplier saved; worked out here, not for the cards.
+  const switchSavingCents = useLiveQuery(
+    async () => (session ? totalSwitchSavings(session.repos) : null),
     [session],
   );
   const lastYear = String(Number(today().slice(0, 4)) - 1);
@@ -189,12 +193,12 @@ export function HouseholdSection() {
         </p>
       )}
 
-      {summary.switchSavingCents !== null && summary.switchSavingCents !== 0 && (
+      {!!switchSavingCents && (
         <p>
           <strong>
-            {summary.switchSavingCents > 0
-              ? copy.switchSaving(formatCents(summary.switchSavingCents))
-              : copy.switchCost(formatCents(-summary.switchSavingCents))}
+            {switchSavingCents > 0
+              ? copy.switchSaving(formatCents(switchSavingCents))
+              : copy.switchCost(formatCents(-switchSavingCents))}
           </strong>
         </p>
       )}

@@ -1354,7 +1354,6 @@ export const t = {
       attention: (n: number) => `${n} de atenção`,
       ok: 'Está tudo em dia',
       okInfo: (n: number) => (n === 1 ? '1 aviso para saberes' : `${n} avisos para saberes`),
-      none: 'Sem avisos',
       position: (i: number, n: number) => `${i} de ${n}`,
       previous: 'Aviso anterior',
       next: 'Aviso seguinte',

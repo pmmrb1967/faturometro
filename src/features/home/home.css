@@ -6,6 +6,16 @@
   container: home / inline-size;
 }
 
+/* "Ver detalhe" and "mudar" land below the sticky strip, not under it. */
+#detalhe,
+#detalhe-incluir {
+  scroll-margin-top: 72px;
+}
+
+.alerts-panel h2:focus {
+  outline: none;
+}
+
 .alerts-strip {
   position: sticky;
   top: 0;
@@ -254,7 +264,8 @@ a.alerts-row-message:focus-visible {
 .alerts-panel-foot {
   display: grid;
   gap: 8px;
-  padding: 12px 16px 20px;
+  /* Clear of the iPhone home indicator. */
+  padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--border);
 }
 
