@@ -217,32 +217,35 @@ export function useOneOffEntry({
     fileInput.current?.click();
   }
 
-  /** The three ways to add one: on the card, the scan and the file as icons. */
+  /** The three ways to add one: on the card, the scan and the file as icons above the button. */
   const actions = (place: 'card' | 'block'): ReactNode =>
     readOnly ? null : place === 'card' ? (
       <>
+        {/* The icons above, so that "+ Gasto" lines up with the other cards' buttons. */}
+        <div className="month-card-icons">
+          <button
+            type="button"
+            className="action-secondary action-compact"
+            disabled={reading}
+            aria-label={copy.scan}
+            title={copy.scan}
+            onClick={startScan}
+          >
+            {buttonIcon(ICONS.scan)}
+          </button>
+          <button
+            type="button"
+            className="action-secondary action-compact"
+            disabled={reading}
+            aria-label={copy.pickFile}
+            title={copy.pickFile}
+            onClick={pickFile}
+          >
+            {buttonIcon(ICONS.pickFile)}
+          </button>
+        </div>
         <button type="button" className="action-secondary action-compact" onClick={startNew}>
           {t.month.cards.addOneOff}
-        </button>
-        <button
-          type="button"
-          className="action-secondary action-compact"
-          disabled={reading}
-          aria-label={copy.scan}
-          title={copy.scan}
-          onClick={startScan}
-        >
-          {buttonIcon(ICONS.scan)}
-        </button>
-        <button
-          type="button"
-          className="action-secondary action-compact"
-          disabled={reading}
-          aria-label={copy.pickFile}
-          title={copy.pickFile}
-          onClick={pickFile}
-        >
-          {buttonIcon(ICONS.pickFile)}
         </button>
       </>
     ) : (

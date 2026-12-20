@@ -735,10 +735,11 @@ export const t = {
       forecast: 'Previsto',
       balance: 'Saldo',
       over: (amount: string) => `${amount} acima das receitas`,
+      overKey: 'Acima das receitas',
       today: (day: number) => `hoje, dia ${day}`,
       help: [
         'A barra inteira são as receitas do mês; dentro dela, as despesas: o que já pagaste, o que falta pagar e as faturas previstas (a tracejado), que só contam até chegar a fatura. O que sobra é o saldo.',
-        'Se as despesas passarem as receitas, a barra passa a contar as despesas e a parte a mais fica a vermelho. Sem receitas registadas, a barra conta só as despesas.',
+        'Se as despesas passarem as receitas, a barra passa a contar as despesas: uma linha vermelha marca onde acabam as receitas e um traço vermelho por baixo da barra mostra a parte a mais. Sem receitas registadas, a barra conta só as despesas.',
         'No mês corrente, a marca "hoje" mostra quanto das receitas terias gasto até hoje se gastasses o mesmo todos os dias. As despesas grandes do início do mês (renda, prestação) passam-na cedo; o que conta é chegar ao fim do mês dentro da barra.',
       ],
     },

@@ -32,7 +32,8 @@ export function MonthGauge({ gauge }: { gauge: Gauge }) {
   }
   const share = (cents: number) => `${gaugeShare(cents, scaleCents)}%`;
   const hasIncome = incomeCents > 0;
-  // Above the income, the part of the bar past it is drawn over in red.
+  // Above the income: a red line where it ends and a red mark under the part past it.
+  // The bar itself stays as it is, so the only stripes in it are the forecast's.
   const overCents = hasIncome && totalCents > incomeCents ? totalCents - incomeCents : 0;
 
   return (
@@ -85,6 +86,12 @@ export function MonthGauge({ gauge }: { gauge: Gauge }) {
           <li>
             <span className="month-gauge-key month-gauge-forecast" aria-hidden="true" />
             {copy.forecast} <strong>≈ {formatCents(forecastCents)}</strong>
+          </li>
+        )}
+        {overCents > 0 && (
+          <li>
+            <span className="month-gauge-key month-gauge-excess" aria-hidden="true" />
+            {copy.overKey} <strong>{formatCents(overCents)}</strong>
           </li>
         )}
       </ul>
