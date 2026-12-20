@@ -709,6 +709,47 @@ export const t = {
       },
     },
   },
+  overview: {
+    remaining: (days: number) =>
+      days === 0 ? 'hoje' : days === 1 ? 'falta 1 dia' : `faltam ${days} dias`,
+    contracts: {
+      label: 'Resumo dos contratos',
+      active: 'Contratos ativos',
+      activeCount: (count: number) =>
+        count === 0 ? 'Nenhum' : count === 1 ? '1 contrato' : `${count} contratos`,
+      monthly: (amount: string) => `≈ ${amount} por mês em faturas, média dos últimos 12 meses`,
+      noInvoices: 'Ainda sem faturas nos últimos 12 meses.',
+      loyalty: 'Próximo fim de fidelização',
+      ends: (date: string, left: string) => `Termina a ${date} (${left})`,
+      loyaltyEnded: 'Já terminaram todas',
+      loyaltyEndedHint: 'Nenhuma fidelização registada está por terminar.',
+      loyaltyNone: 'Nenhuma registada',
+      loyaltyNoneHint: 'A data vem da fatura ou escreves-a no contrato.',
+      warranty: 'Próxima garantia a acabar',
+      warrantyNone: 'Nenhuma em curso',
+      warrantyNoneHint: 'As garantias dos bens aparecem aqui.',
+      seeItems: 'Ver bens e garantias',
+      seeContract: 'Ver o contrato',
+    },
+    invoices: {
+      label: 'Resumo das faturas',
+      year: (year: string) => `Guardadas em ${year}`,
+      count: (count: number) =>
+        count === 0 ? 'Nenhuma' : count === 1 ? '1 fatura' : `${count} faturas`,
+      yearHint: 'Pela data de emissão.',
+      last: 'Última carregada',
+      lastNone: 'Ainda nenhuma',
+      lastOn: (date: string) => `Carregada a ${date}`,
+      missing: 'Faturas em falta',
+      missingNone: 'Nenhuma',
+      missingNoneHint: 'Chegaram todas as previstas deste mês e do anterior.',
+      missingHint: 'Previstas para este mês ou o anterior, ainda não carregadas.',
+      show: 'Ver quais',
+      hide: 'Esconder',
+      missingItem: (name: string, date: string, amount: string) =>
+        `${name}: prevista a ${date}, ≈ ${amount}`,
+    },
+  },
   month: {
     cards: {
       label: 'O mês por tipo',

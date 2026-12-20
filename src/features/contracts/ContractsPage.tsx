@@ -17,6 +17,7 @@ import { statementBills } from '../../domain/statements';
 import { useSession } from '../auth/session-context';
 import { WarrantiesView } from '../warranties/WarrantiesView';
 import { CalendarExport } from './CalendarExport';
+import { ContractsSummary } from './ContractsSummary';
 import '../compare/compare.css';
 import '../invoices/invoices.css';
 
@@ -55,6 +56,7 @@ export function ContractsPage() {
   return (
     <>
       <h1>{t.warranties.pageTitle}</h1>
+      <ContractsSummary onItems={() => choose('warranties')} />
       <div className="compare-tabs" role="tablist" aria-label={t.warranties.pageTitle}>
         {(['contracts', 'warranties'] as const).map((item) => (
           <button

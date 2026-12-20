@@ -1,0 +1,60 @@
+/*
+ * The summary cards at the top of a page (Contratos, Faturas): the same look as
+ * the cards of Este mês, one under the other on a phone and three in a row wider.
+ */
+.summary-cards {
+  display: grid;
+  gap: 10px;
+  margin: 12px 0 20px;
+}
+
+@media (min-width: 640px) {
+  .summary-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.summary-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--accent);
+  border-radius: 14px;
+}
+
+.summary-card.is-attention {
+  border-top-color: var(--warning);
+}
+
+.summary-card-label {
+  font-size: 0.9rem;
+  color: var(--muted);
+}
+
+.summary-card-value {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.summary-card-detail {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.summary-card-action {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.summary-card ul {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  font-size: 0.85rem;
+}
