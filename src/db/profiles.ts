@@ -89,6 +89,11 @@ export interface AdminLink {
   token: EncryptedBlob;
   contributions?: number;
   checkedAt?: string;
+  /**
+   * The server no longer knows the session (it lasts 30 days, not renewed): the
+   * admin tools ask for the password again. Cleared by linking again.
+   */
+  expired?: boolean;
 }
 
 export interface ProfileSync {

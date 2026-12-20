@@ -73,7 +73,14 @@ export async function linkAdmin(input: {
   });
 }
 
-/** With each sync: how many layout contributions wait. */
+/** Remembers that the link's session has ended, so the app asks for the password again. */
+export async function markAdminLinkExpired(profile: Profile): Promise<Profile> {
+  const link = profile.adminLink;
+  if (!link || link.expired) return profile;
+  return save(profile, { adminLink: { ...link, expired: true } });
+}
+
+/** With each sync: how many layout contributions wait (an ended session is marked, not thrown). */
 export async function refreshAdminLink(input: {
   profile: Profile;
   masterKey: CryptoKey;
@@ -88,7 +95,10 @@ export async function refreshAdminLink(input: {
     // Past the last change: no records, only the account's flags.
     contributions = (await api.pull(token, Number.MAX_SAFE_INTEGER)).contributions;
   } catch (error) {
-    fromHttp(error, { 401: 'session_expired' });
+    if (error instanceof SyncHttpError && error.status === 401) {
+      return markAdminLinkExpired(input.profile);
+    }
+    fromHttp(error, {});
   }
   return save(input.profile, {
     adminLink: {

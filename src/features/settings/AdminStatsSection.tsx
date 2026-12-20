@@ -1,13 +1,17 @@
 import { useLiveQuery } from 'dexie-react-hooks';
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { t } from '../../i18n/pt-PT';
-import { adminStats } from '../../sync/account';
+import { adminStats, SyncError, type AdminStats } from '../../sync/account';
 import { useSession } from '../auth/session-context';
 import { formatMegabytes } from './format';
-import { isAdmin } from '../../sync/admin-link';
+import { isAdmin, markAdminLinkExpired } from '../../sync/admin-link';
+import { AdminLinkForm } from '../sync/AdminLinkForm';
 import { SettingsBlock } from './SettingsBlock';
 
 const copy = t.adminStats;
+
+/** The totals, or why they could not be read. */
+type StatsResult = { stats: AdminStats } | { failed: 'session_expired' | 'offline' | 'other' };
 
 /** "2,5", or "< 0,1" for a little above zero. */
 function percentOf(used: number, total: number): string {
@@ -25,17 +29,26 @@ function usage(used: number, total: number | undefined): string {
 
 /** Administrator only: how the sync server is being used (totals, no accounts named). */
 export function AdminStatsSection() {
-  const { session } = useSession();
+  const { session, updateProfile } = useSession();
   const admin = Boolean(session && isAdmin(session.profile));
-  const stats = useLiveQuery(async () => {
+  const result = useLiveQuery(async (): Promise<StatsResult | null> => {
     if (!session || !admin) return null;
     try {
-      return await adminStats(session);
-    } catch {
-      return undefined;
+      return { stats: await adminStats(session) };
+    } catch (error) {
+      const code = error instanceof SyncError ? error.code : undefined;
+      return { failed: code === 'session_expired' || code === 'offline' ? code : 'other' };
     }
   }, [session, admin]);
+  // The administrator link's session has ended: remembered, so Sincronização asks too.
+  const failed = result && 'failed' in result ? result.failed : undefined;
+  const linkExpired = failed === 'session_expired' && session?.profile.adminLink !== undefined;
+  useEffect(() => {
+    if (!linkExpired || !session || session.profile.adminLink?.expired) return;
+    void markAdminLinkExpired(session.profile).then(updateProfile);
+  }, [linkExpired, session, updateProfile]);
   if (!admin) return null;
+  const stats = result && 'stats' in result ? result.stats : undefined;
 
   const rows: [string, ReactNode][] = stats
     ? [
@@ -72,7 +85,19 @@ export function AdminStatsSection() {
   return (
     <SettingsBlock id="administrador" title={copy.title}>
       <p className="muted">{copy.intro}</p>
-      {stats === undefined && <p className="ingest-problem">{copy.failed}</p>}
+      {linkExpired ? (
+        <AdminLinkForm open />
+      ) : (
+        failed && (
+          <p className="ingest-problem">
+            {failed === 'offline'
+              ? copy.offline
+              : failed === 'session_expired'
+                ? copy.expired
+                : copy.failed}
+          </p>
+        )
+      )}
       {stats && (
         <table className="admin-stats">
           <tbody>

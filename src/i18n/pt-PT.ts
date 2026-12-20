@@ -1910,6 +1910,8 @@ export const t = {
     intro:
       'Totais do servidor de sincronização. As contas, os dados e os originais só contam quem tem a sincronização ligada; quem usa a app sem conta, ou sem sincronização, não é contado. A IA gratuita conta todos os que a usam, com ou sem conta.',
     failed: 'Não foi possível obter os números do servidor.',
+    offline: 'Sem ligação à Internet: não foi possível obter os números do servidor.',
+    expired: 'A sessão no servidor expirou. Volta a entrar na sincronização para veres os números.',
     accounts: 'Contas',
     ofMax: (count: number, max: number) => `${count} de ${max} possíveis`,
     newAccounts: 'Contas novas',
@@ -2161,6 +2163,9 @@ export const t = {
           'Liga-te ao servidor só para veres as contribuições e as estatísticas. Não são enviados dados.',
         password: 'Palavra-passe da conta no servidor',
         submit: 'Ligar como administrador',
+        relink: 'Voltar a ligar',
+        expired:
+          'A ligação de administrador expirou: dura 30 dias. Escreve a palavra-passe da conta para voltar a ligar. Não são enviados dados.',
         working: 'A ligar…',
         linked: 'Ligação de administrador ativa.',
       },

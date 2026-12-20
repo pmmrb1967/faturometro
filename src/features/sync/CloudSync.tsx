@@ -8,9 +8,8 @@ import { finishServerData, migrateToCloud } from '../../cloud/migrate';
 import type { CloudProvider, ProfileSync } from '../../db/profiles';
 import { orList, t, type CloudService } from '../../i18n/pt-PT';
 import { disableSync } from '../../sync/account';
-import { linkAdmin } from '../../sync/admin-link';
-import { DEFAULT_SYNC_URL } from '../../sync/config';
 import { useSession } from '../auth/session-context';
+import { AdminLinkForm } from './AdminLinkForm';
 import { cloudErrorText } from './cloud-errors';
 import { useCloudReturn, type CloudIntent } from './cloud-return';
 import { offeredServices, serviceOf, signInParts } from './cloud-service';
@@ -325,7 +324,7 @@ export function CloudPanel({
           {t.sync.syncNow}
         </button>
       </div>
-      {!session.profile.adminLink && <AdminLinkForm />}
+      {(!session.profile.adminLink || session.profile.adminLink.expired) && <AdminLinkForm />}
       <h3>{t.sync.disableTitle}</h3>
       <p className="muted">{copy.disableHint(service)}</p>
       <button
@@ -499,60 +498,5 @@ function FinishServerChoice({
         </button>
       </div>
     </div>
-  );
-}
-
-/** Administrators syncing through their cloud: link to the server for the admin tools. */
-function AdminLinkForm() {
-  const { session, updateProfile } = useSession();
-  const [password, setPassword] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string>();
-  if (!session) return null;
-  async function link(event: FormEvent) {
-    event.preventDefault();
-    const entered = submittedPassword(event, password);
-    if (!session || !entered) return;
-    setBusy(true);
-    setError(undefined);
-    try {
-      updateProfile(
-        await linkAdmin({
-          profile: session.profile,
-          masterKey: session.masterKey,
-          password: entered,
-          serverUrl: DEFAULT_SYNC_URL,
-        }),
-      );
-      setPassword('');
-    } catch (caught) {
-      setError(cloudErrorText(caught));
-    } finally {
-      setBusy(false);
-    }
-  }
-  return (
-    <details>
-      <summary>{copy.admin.summary}</summary>
-      <form onSubmit={link} noValidate>
-        <p className="muted">{copy.admin.intro}</p>
-        <Field
-          id="admin-link-password"
-          label={copy.admin.password}
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-        />
-        {error && (
-          <p className="ingest-problem" role="alert">
-            {error}
-          </p>
-        )}
-        <button type="submit" className="action-secondary" disabled={busy}>
-          {busy ? copy.admin.working : copy.admin.submit}
-        </button>
-      </form>
-    </details>
   );
 }

@@ -100,6 +100,33 @@ describe('administrator link', () => {
     expect(refreshed.adminLink?.checkedAt).toBeDefined();
   });
 
+  it('marks the link expired when its session has ended, and a new link clears it', async () => {
+    const { profile, masterKey } = await localWithServerAccount('admin@example.pt');
+    const linked = await linkAdmin({
+      profile,
+      masterKey,
+      password: PASSWORD,
+      serverUrl: SERVER,
+      api,
+    });
+    // Sessions last 30 days: past them, the server no longer knows the token.
+    serverDb.exec('DELETE FROM sessions');
+    const refreshed = await refreshAdminLink({ profile: linked, masterKey, api });
+    expect(refreshed.adminLink?.expired).toBe(true);
+    await expect(adminStats({ profile: refreshed, masterKey, api })).rejects.toMatchObject({
+      code: 'session_expired',
+    });
+    const again = await linkAdmin({
+      profile: refreshed,
+      masterKey,
+      password: PASSWORD,
+      serverUrl: SERVER,
+      api,
+    });
+    expect(again.adminLink?.expired).toBeUndefined();
+    expect((await adminStats({ profile: again, masterKey, api })).accounts).toBe(1);
+  });
+
   it('reads the usage totals through the link', async () => {
     const { profile, masterKey } = await localWithServerAccount('admin@example.pt');
     const linked = await linkAdmin({
