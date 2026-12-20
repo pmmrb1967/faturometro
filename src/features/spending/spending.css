@@ -57,36 +57,6 @@
   margin: 0 0 8px;
 }
 
-.spending-help {
-  margin-top: 12px;
-  font-size: 0.9rem;
-}
-
-.spending-help summary {
-  cursor: pointer;
-  color: var(--accent);
-  font-weight: 700;
-}
-
-.spending-help dl {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 0;
-}
-
-.spending-help dt {
-  font-weight: 700;
-}
-
-.spending-help dd {
-  margin: 0;
-}
-
-.spending-help p {
-  margin: 8px 0 0;
-  font-size: 0.85rem;
-}
-
 .spending-income {
   margin-top: 16px;
 }

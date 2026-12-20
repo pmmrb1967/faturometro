@@ -1,0 +1,38 @@
+/*
+ * Text that stays hidden until asked for ("Como funciona?", "O que querem dizer…"):
+ * one look on every page, a green summary with its arrow and no box around it.
+ */
+.help-more {
+  margin-top: 12px;
+  font-size: 0.9rem;
+}
+
+.help-more > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.help-more > summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.help-more dl {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+
+.help-more dt {
+  font-weight: 700;
+}
+
+.help-more dd {
+  margin: 0;
+}
+
+.help-more p {
+  margin: 8px 0 0;
+  font-size: 0.85rem;
+}

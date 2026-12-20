@@ -9,6 +9,7 @@ import '../month/month.css';
 import '../spending/spending.css';
 import { categoryUses, removeCategory, saveCategory } from './save';
 import { categoryName, useCustomCategories } from './use-categories';
+import '../../components/help-more.css';
 
 const copy = t.categories;
 const MAX_NAME = 40;
@@ -23,7 +24,7 @@ export function CategoriesSection() {
   return (
     <SettingsBlock id="categorias" title={copy.title} status={copy.status(own.length)}>
       <p className="muted">{copy.intro}</p>
-      <details className="spending-help">
+      <details className="help-more">
         <summary>{copy.appTitle}</summary>
         <dl>
           {categoryOrder([])

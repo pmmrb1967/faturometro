@@ -1,4 +1,5 @@
 import { FeedbackLinks } from '../../components/FeedbackLinks';
+import '../../components/help-more.css';
 import { KNOWN_WITHOUT_READER } from '../../data/known-providers';
 import { groupOf, SECTOR_GROUPS } from '../../domain/grouping';
 import { t } from '../../i18n/pt-PT';
@@ -10,7 +11,7 @@ const copy = t.providerCoverage;
 /** Which suppliers' invoices the app reads by itself, and what happens with the others. */
 export function ProviderCoverage() {
   return (
-    <details className="provider-coverage">
+    <details className="help-more provider-coverage">
       <summary>{copy.title}</summary>
       <p className="muted">{copy.intro}</p>
       <div className="coverage-scroll">

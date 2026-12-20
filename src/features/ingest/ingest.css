@@ -187,18 +187,9 @@
   overflow-wrap: anywhere;
 }
 
+/* The look is the shared `.help-more`; only its spacing here. */
 .provider-coverage {
   margin: 16px 0 0;
-  padding: 12px 16px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-}
-
-.provider-coverage > summary {
-  cursor: pointer;
-  font-weight: 700;
-  color: var(--accent);
 }
 
 /* Short columns on one line; what each reader covers takes the remaining width. */

@@ -27,6 +27,7 @@ import { GasSection } from './GasSection';
 import { settlingInvoices } from './settling';
 import { bothView, gasView } from './views';
 import './compare.css';
+import '../../components/help-more.css';
 
 const copy = t.compare;
 type Tab = 'electricity' | 'gas' | 'both';
@@ -312,7 +313,7 @@ export function ComparePage() {
             </button>
           ))}
       </div>
-      <details className="compare-glossary">
+      <details className="help-more compare-glossary">
         <summary>{copy.glossary.title}</summary>
         <dl>
           {copy.glossary.items.map(([term, meaning]) => (

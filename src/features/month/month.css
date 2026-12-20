@@ -509,3 +509,14 @@
 .month-charts {
   margin: 20px 0;
 }
+
+/* Computers: as wide as Início, for the cards and the charts; running text keeps its width. */
+@media (min-width: 1024px) {
+  .content:has(.month-cards) {
+    max-width: 1200px;
+  }
+
+  .content:has(.month-cards) p {
+    max-width: 56rem;
+  }
+}

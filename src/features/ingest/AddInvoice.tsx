@@ -10,6 +10,7 @@ import {
 import { onOpenedFiles, takeOpenedFiles } from '../../app/opened-files';
 import { countSharedFiles, takeSharedFile } from '../../app/shared-files';
 import { PasswordInput } from '../../components/Field';
+import { HelpMore } from '../../components/HelpMore';
 import { invoiceSource } from '../../ai/document';
 import { t } from '../../i18n/pt-PT';
 import { formatIsoDate } from '../../lib/dates';
@@ -190,7 +191,6 @@ export function AddInvoice() {
       {state.step === 'idle' && (
         <>
           <p className="muted">{copy.intro}</p>
-          <p className="muted ingest-drop-hint">{copy.dropHint}</p>
           <div className="ingest-actions">
             <button
               type="button"
@@ -216,6 +216,9 @@ export function AddInvoice() {
               {t.invoices.review.manual}
             </button>
           </div>
+          <HelpMore>
+            <p className="muted ingest-drop-hint">{copy.dropHint}</p>
+          </HelpMore>
         </>
       )}
 

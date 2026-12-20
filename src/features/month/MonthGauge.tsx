@@ -38,7 +38,7 @@ export function MonthGauge({ gauge }: { gauge: Gauge }) {
 
   return (
     <section className="month-gauge" aria-label={copy.label}>
-      <p className="month-gauge-head">
+      <div className="month-gauge-head">
         <strong className="month-gauge-big">
           {hasIncome
             ? copy.spentOf(formatCents(totalCents), formatCents(incomeCents))
@@ -51,7 +51,7 @@ export function MonthGauge({ gauge }: { gauge: Gauge }) {
               : `${copy.balance} ${formatCents(balanceCents)}`}
           </span>
         )}
-      </p>
+      </div>
 
       <div className="month-gauge-track" aria-hidden="true">
         <span className="month-gauge-paid" style={{ width: share(paidCents) }} />

@@ -193,38 +193,18 @@
   color: var(--muted);
 }
 
+/* The look is the shared `.help-more`; only its width and spacing here. */
 .compare-glossary {
   max-width: 44rem;
   margin: 0 0 16px;
-  padding: 10px 14px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 10px;
-}
-
-.compare-glossary summary {
-  cursor: pointer;
-  color: var(--accent);
-  font-weight: 700;
 }
 
 .compare-glossary dl {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0 8px;
-}
-
-.compare-glossary dt {
-  font-weight: 700;
+  margin-bottom: 8px;
 }
 
 .compare-glossary dd {
-  margin: 2px 0 0;
-}
-
-.compare-glossary p {
-  margin: 0;
-  font-size: 0.85rem;
+  margin-top: 2px;
 }
 
 .offer-dual {

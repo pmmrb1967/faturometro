@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useReadOnly } from '../share/read-only';
 import { Link } from 'react-router';
 import { Field, SelectField } from '../../components/Field';
-import { GroupBlock } from '../../components/GroupBlock';
+import { GroupBlock, GroupControls } from '../../components/GroupBlock';
 import { useOpenGroups } from '../../components/group-state';
 import { forecastInvoices } from '../../domain/forecast';
 import { monthGauge } from '../../domain/month-gauge';
@@ -691,6 +691,9 @@ function MonthView({
         />
       </section>
 
+      <GroupControls
+        onAll={(open) => groups.setAll(['income', 'invoice', 'expenses', 'oneOff'], open)}
+      />
       <GroupBlock
         id={ANCHORS.income}
         title={t.spending.income.title}

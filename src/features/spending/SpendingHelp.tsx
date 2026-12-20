@@ -2,6 +2,7 @@ import { INCOME_KINDS } from '../../domain/income';
 import { categoryOrder } from '../../domain/categories';
 import { t } from '../../i18n/pt-PT';
 import { categoryName, categoryNote, useCustomCategories } from '../categories/use-categories';
+import '../../components/help-more.css';
 
 const copy = t.spending;
 
@@ -9,7 +10,7 @@ const copy = t.spending;
 export function SpendingHelp() {
   const custom = useCustomCategories() ?? [];
   return (
-    <details className="spending-help">
+    <details className="help-more">
       <summary>{copy.help.spendingTitle}</summary>
       <dl>
         {categoryOrder(custom).map((category) => (
@@ -27,7 +28,7 @@ export function SpendingHelp() {
 /** Closed by default: what income is, read once, and what each kind is for. */
 export function IncomeHelp() {
   return (
-    <details className="spending-help">
+    <details className="help-more">
       <summary>{copy.help.incomeTitle}</summary>
       <p className="muted">{copy.income.intro}</p>
       <dl>
