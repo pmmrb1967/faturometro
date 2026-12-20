@@ -1,54 +1,56 @@
-import { useLiveQuery } from 'dexie-react-hooks';
 import { incomeMonth } from '../../domain/income';
 import { monthOf } from '../../domain/month';
 import { monthProgress, spendingMonth, type SpendingItem } from '../../domain/spending';
-import type { CategoryId } from '../../domain/types';
+import type {
+  CategoryId,
+  Contract,
+  CustomCategory,
+  Income,
+  Invoice,
+  Provider,
+  RecurringExpense,
+  SpendingTransaction,
+} from '../../domain/types';
+import type { Cents } from '../../lib/money';
 import { t } from '../../i18n/pt-PT';
 import { today } from '../alerts/refresh';
-import { useSession } from '../auth/session-context';
 import { categoryName } from '../categories/use-categories';
-import { useMonthTotals } from '../month/use-month-totals';
+import { SectionHelp } from '../month/SectionHelp';
 import { CategoryChart } from './SpendingCharts';
 import { SpendingTimeline } from './SpendingTimeline';
 import './spending.css';
 
 const copy = t.spending;
 
+/** What the charts read, already loaded by the page. */
+export interface ChartsData {
+  invoices: readonly Invoice[];
+  contracts: readonly Contract[];
+  expenses: readonly RecurringExpense[];
+  transactions: readonly SpendingTransaction[];
+  incomes: readonly Income[];
+  providers: readonly Provider[];
+  categories: readonly CustomCategory[];
+}
+
 /**
- * The tab "Resumo" of "Este mês": where the money of the month went, along
- * the month and the year and by category. The totals are above the tabs, the
- * same as in "Despesas"; the charts count only real amounts, no forecasts.
+ * The charts of "Este mês": where the money of the month went, along the
+ * month and the year and by category. They count only real amounts, no
+ * forecasts (the help says so).
  */
 export function SummaryView({
   month,
   onMonth,
+  data,
+  monthTotalCents,
 }: {
   month: string;
   onMonth?: (month: string) => void;
+  data: ChartsData;
+  /** The month's total with what is still to come, as in the gauge above. */
+  monthTotalCents: Cents;
 }) {
-  const { session } = useSession();
-  const totals = useMonthTotals(month);
-  const data = useLiveQuery(async () => {
-    if (!session) return null;
-    const repos = session.repos;
-    const [invoices, contracts, expenses, transactions, incomes, providers, categories] =
-      await Promise.all([
-        repos.invoices.list(),
-        repos.contracts.list(),
-        repos.expenses.list(),
-        repos.transactions.list(),
-        repos.incomes.list(),
-        repos.providers.list(),
-        repos.categories.list(),
-      ]);
-    return { invoices, contracts, expenses, transactions, incomes, providers, categories };
-  }, [session]);
-
-  if (!session || !data) return null;
-
   const summary = spendingMonth(month, data);
-  // The month's total with what is still to come, as above the tabs.
-  const monthTotalCents = totals?.summary.totalCents;
   const progress = monthProgress(month, data, today());
   const income = incomeMonth(month, data.incomes);
   const label = (category: CategoryId) => categoryName(category, data.categories);
@@ -68,10 +70,12 @@ export function SummaryView({
 
   return (
     <>
-      <p className="muted spending-hint">
-        {copy.chartsHint}
-        {income.items.length > 0 && month === monthOf(today()) && ` ${copy.income.balanceHint}`}
-      </p>
+      <SectionHelp>
+        <p className="muted">{copy.chartsHint}</p>
+        {income.items.length > 0 && month === monthOf(today()) && (
+          <p className="muted">{copy.income.balanceHint}</p>
+        )}
+      </SectionHelp>
       {summary.items.length === 0 && <p className="muted">{copy.empty}</p>}
       <div className="spending-charts">
         <SpendingTimeline
@@ -81,7 +85,7 @@ export function SummaryView({
           data={data}
           incomes={data.incomes}
           incomeCents={income.totalCents}
-          {...(monthTotalCents !== undefined ? { monthTotalCents } : {})}
+          monthTotalCents={monthTotalCents}
           {...(onMonth ? { onMonth } : {})}
         />
         {summary.items.length > 0 && (

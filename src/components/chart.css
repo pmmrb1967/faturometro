@@ -18,6 +18,12 @@
   --series-expenses: #009e73;
   /* Okabe–Ito black, lightened in dark mode to stay visible. */
   --series-one-off: #3d3d3d;
+  /* The month's gauge ("termómetro" of "Este mês"): paid in the chart's green, still to pay
+     in Okabe–Ito orange (told apart from the green with colour blindness too), forecast as
+     the same orange in stripes, over the light track of the income. */
+  --gauge-paid: var(--chart-mark);
+  --gauge-due: #e69f00;
+  --gauge-track: var(--chart-grid);
 }
 
 @media (prefers-color-scheme: dark) {

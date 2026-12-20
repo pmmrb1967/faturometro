@@ -19,7 +19,12 @@ function alert(
   return { kind, severity, data };
 }
 
-function item(key: string, level: StripItem['level'], deadline?: string, createdAt = ''): StripItem {
+function item(
+  key: string,
+  level: StripItem['level'],
+  deadline?: string,
+  createdAt = '',
+): StripItem {
   return { key, level, message: key, createdAt, ...(deadline && { deadline }) };
 }
 

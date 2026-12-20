@@ -209,3 +209,286 @@
   cursor: pointer;
   color: var(--muted);
 }
+
+/* ---- The top of the page: gauge, next payments and cards by kind ---- */
+
+.month-gauge,
+.month-soon {
+  margin: 12px 0 16px;
+  padding: 14px 16px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+}
+
+.month-gauge-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  margin: 0 0 10px;
+}
+
+.month-gauge-big {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+}
+
+.month-gauge-balance {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.month-gauge-over {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.month-gauge-track {
+  position: relative;
+  display: flex;
+  height: 22px;
+  /* Room for the "hoje" label under the bar. */
+  margin-bottom: 26px;
+  border-radius: 6px;
+  background: var(--gauge-track);
+}
+
+.month-gauge-track > .month-gauge-paid:first-child {
+  border-radius: 6px 0 0 6px;
+}
+
+.month-gauge-paid {
+  background: var(--gauge-paid);
+}
+
+.month-gauge-due {
+  background: var(--gauge-due);
+}
+
+.month-gauge-forecast {
+  background: repeating-linear-gradient(135deg, var(--gauge-due) 0 3px, transparent 3px 7px);
+  box-shadow: inset 0 0 0 1px var(--gauge-due);
+}
+
+.month-gauge-track .month-gauge-excess {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: repeating-linear-gradient(135deg, var(--danger) 0 2px, transparent 2px 6px);
+}
+
+/* The end of the income, when the expenses go past it. */
+.month-gauge-income {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 0;
+  border-left: 3px solid var(--danger);
+}
+
+/* The pace of the income by today. */
+.month-gauge-pace {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 0;
+  border-left: 2px solid var(--text);
+}
+
+.month-gauge-pace-label {
+  position: absolute;
+  top: calc(100% + 2px);
+  left: 0;
+  transform: translateX(-50%);
+  font-size: 0.8rem;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.month-gauge-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 0 0 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 0.95rem;
+}
+
+.month-gauge-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.month-gauge-key {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.month-soon-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin-bottom: 6px;
+}
+
+.month-soon-head h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+}
+
+.month-soon-head .muted,
+.month-soon > p {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.month-soon-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.month-soon-list li {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  align-items: center;
+  gap: 0 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+}
+
+.month-soon-list li:first-child {
+  border-top: 0;
+}
+
+.month-soon-check {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.month-soon-name {
+  grid-column: 2;
+  min-width: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.month-soon-amount {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+  white-space: nowrap;
+}
+
+.month-soon-date {
+  grid-column: 2;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.month-soon-list .is-overdue .month-soon-date {
+  font-weight: 700;
+  color: var(--danger);
+}
+
+.month-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+
+@media (min-width: 900px) {
+  .month-cards {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.month-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 5px solid var(--kind, var(--accent));
+  border-radius: 14px;
+}
+
+.month-card-income {
+  --kind: var(--accent);
+}
+
+.month-card-invoice {
+  --kind: var(--kind-invoice);
+}
+
+.month-card-expenses {
+  --kind: var(--kind-expense);
+}
+
+.month-card-oneOff {
+  --kind: var(--kind-oneoff);
+}
+
+.month-card-open {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.month-card-open:hover .month-card-title {
+  text-decoration: underline;
+}
+
+.month-card-open:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
+  border-radius: 6px;
+}
+
+.month-card-title {
+  font-size: 0.9rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.month-card-total {
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.month-card-count {
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.month-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: auto;
+}
+
+.month-card-actions .action-compact {
+  padding: 6px 12px;
+}
+
+.month-charts {
+  margin: 20px 0;
+}

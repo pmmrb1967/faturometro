@@ -10,11 +10,7 @@ export function FeedbackLinks({ kinds = KINDS }: { kinds?: FeedbackKind[] }) {
   return (
     <div className="ingest-actions">
       {kinds.map((kind) => (
-        <a
-          key={kind}
-          className="action-secondary"
-          href={feedbackLink(kind, pathname)}
-        >
+        <a key={kind} className="action-secondary" href={feedbackLink(kind, pathname)}>
           {t.feedback.links[kind]}
         </a>
       ))}

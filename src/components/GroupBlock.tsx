@@ -8,12 +8,15 @@ import './group-block.css';
  * only rendered while open, so a block opened again starts from its first items.
  */
 export function GroupBlock({
+  id,
   title,
   summary,
   open,
   onToggle,
   children,
 }: {
+  /** For links and scrolling to the block. */
+  id?: string;
   title: string;
   summary: string;
   open: boolean;
@@ -22,6 +25,7 @@ export function GroupBlock({
 }) {
   return (
     <details
+      id={id}
       className="group-block"
       open={open}
       onToggle={(event) => onToggle(event.currentTarget.open)}

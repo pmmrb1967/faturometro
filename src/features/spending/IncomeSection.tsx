@@ -28,6 +28,8 @@ export function IncomeSection({
   onMonth,
   flat = false,
   found,
+  adding,
+  onAdding,
 }: {
   month: string;
   incomes: readonly Income[];
@@ -35,15 +37,24 @@ export function IncomeSection({
   flat?: boolean;
   /** Line chosen in the search results (`income-<id>-<month>`): highlighted. */
   found?: string;
+  /** The new income's form, open or not, when the page decides it (the card above). */
+  adding?: boolean;
+  onAdding?: (adding: boolean) => void;
 }) {
   const { session } = useSession();
   const readOnly = useReadOnly();
-  const [editing, setEditing] = useState<string | null>(null);
+  const [ownEditing, setOwnEditing] = useState<string | null>(null);
+  const editing = adding ? 'new' : ownEditing === 'new' && onAdding ? null : ownEditing;
+  function setEditing(next: string | null) {
+    onAdding?.(next === 'new');
+    setOwnEditing(next);
+  }
   const [open, setOpen] = useState(false);
   const [shownMonth, setShownMonth] = useState(month);
   if (month !== shownMonth) {
     setShownMonth(month);
-    setEditing(null);
+    // The page closes its own form (`adding`) when the month changes.
+    setOwnEditing(null);
   }
   if (!session) return null;
   const repos = session.repos;

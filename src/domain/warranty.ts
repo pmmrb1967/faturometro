@@ -77,10 +77,7 @@ export function warrantyEnd(warranty: WarrantyDates): string {
   return addMonthsToDate(warranty.deliveryDate, warranty.months);
 }
 
-export function warrantyStatus(
-  warranty: WarrantyDates,
-  today: string,
-): WarrantyStatus {
+export function warrantyStatus(warranty: WarrantyDates, today: string): WarrantyStatus {
   const endDate = warrantyEnd(warranty);
   const daysLeft = daysBetween(today, endDate);
   const total = daysBetween(warranty.deliveryDate, endDate);
@@ -99,7 +96,9 @@ export interface WarrantyMilestone {
 }
 
 /** Which legal term a warranty has: the law's two, or one the user wrote (a brand's). */
-export function warrantyTerm(warranty: Pick<WarrantyDates, 'months'>): 'new' | 'usedAgreed' | 'other' {
+export function warrantyTerm(
+  warranty: Pick<WarrantyDates, 'months'>,
+): 'new' | 'usedAgreed' | 'other' {
   if (warranty.months === WARRANTY_MONTHS.new) return 'new';
   if (warranty.months === WARRANTY_MONTHS.usedAgreed) return 'usedAgreed';
   return 'other';
@@ -114,9 +113,7 @@ function addDays(date: string, days: number): string {
  * presumption of the defect (only for the law's terms; the law says nothing
  * of a term the user wrote), and the last day.
  */
-export function warrantyMilestones(
-  warranty: WarrantyDates,
-): WarrantyMilestone[] {
+export function warrantyMilestones(warranty: WarrantyDates): WarrantyMilestone[] {
   const term = warrantyTerm(warranty);
   const end: WarrantyMilestone = { kind: 'end', date: warrantyEnd(warranty) };
   if (term === 'other') return [end];

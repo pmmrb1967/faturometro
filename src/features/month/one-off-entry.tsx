@@ -34,19 +34,46 @@ interface ReadFile {
 /** Shown only in the month it is about, so it goes away with the arrows. */
 type Notice = { text: string; month: string; problem?: boolean };
 
+/** Camera and paper clip, for the buttons of the card that show only an icon. */
+const ICONS = {
+  scan: 'M2.5 5.5h2.2l1.3-2h4l1.3 2h2.2v8h-11zM8 11.5a2.3 2.3 0 1 0 0-4.6 2.3 2.3 0 0 0 0 4.6z',
+  pickFile:
+    'M10.5 4.5 5.4 9.6a1.6 1.6 0 0 0 2.3 2.3l5.4-5.4a3 3 0 0 0-4.3-4.3L3.4 7.6a4.4 4.4 0 0 0 6.2 6.2l4-4',
+};
+
+/** A plain function, not a component: this file exports a hook. */
+function buttonIcon(path: string) {
+  return (
+    <svg viewBox="0 0 16 16" width="18" height="18" aria-hidden="true" focusable="false">
+      <path
+        d={path}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 /**
- * Adding a one-off expense: typed, or read from the QR code of a receipt
- * (with the purchases of every day turned on), above the month's list
- * (`children`). Changing one is done in its line of the month.
+ * Adding a one-off expense: typed, or read from the QR code of a receipt.
+ * The buttons can be in two places (the card at the top of "Este mês" and the
+ * block of one-off expenses) and the file inputs live with the card, always
+ * rendered, so that a tap opens the camera or the file picker at once (Safari
+ * refuses it a render later). What is being added shows in the block (`panel`);
+ * `onStart` opens it. Changing one is done in its line of the month.
  */
-export function OneOffSection({
+export function useOneOffEntry({
   month,
   onMonth,
-  children,
+  onStart,
 }: {
   month: string;
   onMonth: (month: string) => void;
-  children?: ReactNode;
+  /** Something is being added: the block opens and comes into view. */
+  onStart: () => void;
 }) {
   const { session } = useSession();
   const readOnly = useReadOnly();
@@ -65,8 +92,7 @@ export function OneOffSection({
   }
   const photoInput = useRef<HTMLInputElement>(null);
   const fileInput = useRef<HTMLInputElement>(null);
-  if (!session) return null;
-  const repos = session.repos;
+  const repos = session?.repos;
 
   function newDraft(): TransactionDraft {
     const now = today();
@@ -81,6 +107,7 @@ export function OneOffSection({
   }
 
   function startNew() {
+    onStart();
     setNotice(null);
     setReadFile(null);
     setSuggestion({});
@@ -147,6 +174,8 @@ export function OneOffSection({
 
   /** `store`: the store's name read from the file, once it was read. */
   async function showReceipt(read: () => Promise<FoundQr[]>, store: () => string = () => '') {
+    if (!repos) return;
+    onStart();
     setNotice(null);
     setReadFile(null);
     setSuggestion({});
@@ -183,44 +212,71 @@ export function OneOffSection({
     }
   }
 
-  return (
+  function pickFile() {
+    setNotice(null);
+    fileInput.current?.click();
+  }
+
+  /** The three ways to add one: on the card, the scan and the file as icons. */
+  const actions = (place: 'card' | 'block'): ReactNode =>
+    readOnly ? null : place === 'card' ? (
+      <>
+        <button type="button" className="action-secondary action-compact" onClick={startNew}>
+          {t.month.cards.addOneOff}
+        </button>
+        <button
+          type="button"
+          className="action-secondary action-compact"
+          disabled={reading}
+          aria-label={copy.scan}
+          title={copy.scan}
+          onClick={startScan}
+        >
+          {buttonIcon(ICONS.scan)}
+        </button>
+        <button
+          type="button"
+          className="action-secondary action-compact"
+          disabled={reading}
+          aria-label={copy.pickFile}
+          title={copy.pickFile}
+          onClick={pickFile}
+        >
+          {buttonIcon(ICONS.pickFile)}
+        </button>
+      </>
+    ) : (
+      <div className="month-actions">
+        <button type="button" className="action-primary" onClick={startNew}>
+          {copy.add}
+        </button>
+        <button type="button" className="action-secondary" disabled={reading} onClick={startScan}>
+          {copy.scan}
+        </button>
+        <button type="button" className="action-secondary" disabled={reading} onClick={pickFile}>
+          {copy.pickFile}
+        </button>
+      </div>
+    );
+
+  /** Rendered once and always: the file inputs and the live scanner. */
+  const inputs: ReactNode = readOnly ? null : (
     <>
-      {!readOnly && (
-        <div className="month-actions">
-          <button type="button" className="action-primary" onClick={startNew}>
-            {copy.add}
-          </button>
-          <button type="button" className="action-secondary" disabled={reading} onClick={startScan}>
-            {copy.scan}
-          </button>
-          <button
-            type="button"
-            className="action-secondary"
-            disabled={reading}
-            onClick={() => {
-              setNotice(null);
-              fileInput.current?.click();
-            }}
-          >
-            {copy.pickFile}
-          </button>
-          <input
-            ref={photoInput}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            hidden
-            onChange={(event) => void onFile(event, false)}
-          />
-          <input
-            ref={fileInput}
-            type="file"
-            accept="application/pdf,image/*"
-            hidden
-            onChange={(event) => void onFile(event, true)}
-          />
-        </div>
-      )}
+      <input
+        ref={photoInput}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        hidden
+        onChange={(event) => void onFile(event, false)}
+      />
+      <input
+        ref={fileInput}
+        type="file"
+        accept="application/pdf,image/*"
+        hidden
+        onChange={(event) => void onFile(event, true)}
+      />
       {scanning && (
         <LiveReceiptScanner
           onFound={(found) => {
@@ -231,7 +287,13 @@ export function OneOffSection({
           onClose={() => setScanning(false)}
         />
       )}
+    </>
+  );
 
+  /** In the block of one-off expenses: what is being read or added, then the month's list. */
+  const panel = (children?: ReactNode): ReactNode => (
+    <>
+      {actions('block')}
       {reading && <p role="status">{copy.receipt.reading}</p>}
       {notice?.month === month && (
         <p role="status" className={notice.problem ? 'ingest-problem' : 'doc-saved'}>
@@ -260,7 +322,7 @@ export function OneOffSection({
           }}
         />
       )}
-      {editing && (
+      {editing && repos && (
         <TransactionForm
           key={editing.id}
           initial={editing}
@@ -292,4 +354,6 @@ export function OneOffSection({
       {children}
     </>
   );
+
+  return { actions, inputs, panel };
 }

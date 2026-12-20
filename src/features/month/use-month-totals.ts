@@ -39,18 +39,7 @@ export function summaryOf(data: TotalsData, date: string) {
     });
 }
 
-/**
- * The month's totals (forecasts and what is still to pay included) and its
- * income: the same numbers above the tabs and in the chart's sentence.
- */
-export function useMonthTotals(month: string) {
-  const data = useTotalsData();
-  if (!data) return null;
-  const summary = summaryOf(data, today())(month);
-  return { summary, income: incomeMonth(month, data.incomes) };
-}
-
-/** The year's totals, counted month by month the same way as {@link useMonthTotals}. */
+/** The year's totals, counted month by month as "Este mês" counts each one. */
 export function useYearTotals(year: string) {
   const data = useTotalsData();
   if (!data) return null;

@@ -534,7 +534,7 @@ export const t = {
     year: {
       title: 'Ao longo do ano',
       viewsLabel: 'Período do gráfico',
-      views: { month: 'Mês', year: 'Ano' },
+      views: { month: 'Mês' },
       months: [
         'janeiro',
         'fevereiro',
@@ -560,7 +560,6 @@ export const t = {
       incomeKey: 'Receitas de cada mês',
       otherYear: {
         previous: (year: string) => `← Ver ${year}`,
-        next: (year: string) => `Ver ${year} →`,
       },
       totals: {
         label: (year: string) => `Totais de ${year}`,
@@ -711,7 +710,46 @@ export const t = {
     },
   },
   month: {
-    tabs: { expenses: 'Despesas', summary: 'Resumo' },
+    cards: {
+      label: 'O mês por tipo',
+      income: 'Receitas',
+      invoices: 'Periódicas com fatura',
+      expenses: 'Periódicas sem fatura',
+      oneOff: 'Gastos e pontuais',
+      incomeCount: (count: number) =>
+        count === 0 ? 'Nenhuma' : count === 1 ? '1 receita' : `${count} receitas`,
+      count: (count: number) =>
+        count === 0 ? 'Nenhuma' : count === 1 ? '1 despesa' : `${count} despesas`,
+      addIncome: '+ Receita',
+      addInvoice: '+ Fatura',
+      addExpense: '+ Despesa',
+      addOneOff: '+ Gasto',
+    },
+    gauge: {
+      label: 'Termómetro do mês',
+      spentOf: (spent: string, income: string) => `${spent} de ${income}`,
+      spent: (spent: string) => `${spent} em despesas`,
+      empty: 'Ainda não há despesas nem receitas neste mês.',
+      paid: 'Pago',
+      due: 'Por pagar',
+      forecast: 'Previsto',
+      balance: 'Saldo',
+      over: (amount: string) => `${amount} acima das receitas`,
+      today: (day: number) => `hoje, dia ${day}`,
+      help: [
+        'A barra inteira são as receitas do mês; dentro dela, as despesas: o que já pagaste, o que falta pagar e as faturas previstas (a tracejado), que só contam até chegar a fatura. O que sobra é o saldo.',
+        'Se as despesas passarem as receitas, a barra passa a contar as despesas e a parte a mais fica a vermelho. Sem receitas registadas, a barra conta só as despesas.',
+        'No mês corrente, a marca "hoje" mostra quanto das receitas terias gasto até hoje se gastasses o mesmo todos os dias. As despesas grandes do início do mês (renda, prestação) passam-na cedo; o que conta é chegar ao fim do mês dentro da barra.',
+      ],
+    },
+    soon: {
+      title: 'Próximos pagamentos',
+      hint: 'Nos próximos 7 dias e em atraso',
+      none: 'Nada a pagar nos próximos 7 dias.',
+      overdue: 'Em atraso',
+      on: (date: string) => `a ${date}`,
+    },
+    chartsTitle: 'Gráficos',
     search: {
       label: 'Pesquisar despesas e receitas',
       placeholder: 'Pesquisar por nome, categoria ou valor',
@@ -827,7 +865,7 @@ export const t = {
       title: 'Despesas periódicas sem fatura',
       intro:
         'Despesas certas que não passam pela app, como a renda, o condomínio ou o IMI. Escreves uma vez e aparecem nos meses em que vencem. As de uma só vez (uma obra) e as compras ficam em Gastos e despesas pontuais.',
-      category: 'Categoria (para o Resumo)',
+      category: 'Categoria (para o gráfico Por categoria)',
       empty: 'Ainda não acrescentaste nenhuma.',
       emptyMonth: 'Nenhuma neste mês.',
       groups: {
@@ -892,7 +930,7 @@ export const t = {
     status: (count: number) =>
       count === 0 ? 'Só as da app' : count === 1 ? '1 categoria tua' : `${count} categorias tuas`,
     intro:
-      'As categorias arrumam as despesas no Resumo de "Este mês". Às da app podes juntar as tuas, com uma nota a dizer o que lá cabe: aparece como ajuda quando escolhes a categoria.',
+      'As categorias arrumam as despesas no gráfico Por categoria de "Este mês". Às da app podes juntar as tuas, com uma nota a dizer o que lá cabe: aparece como ajuda quando escolhes a categoria.',
     appTitle: 'As categorias da app e o que cabe em cada uma',
     ownTitle: 'As tuas categorias',
     empty: 'Ainda não acrescentaste nenhuma.',
@@ -917,7 +955,7 @@ export const t = {
       taken: 'Já existe uma categoria com este nome.',
     },
     contract: {
-      label: 'Categoria das faturas (no Resumo)',
+      label: 'Categoria das faturas (no gráfico Por categoria)',
       fromSector: (name: string) => `A do setor (${name})`,
     },
   },

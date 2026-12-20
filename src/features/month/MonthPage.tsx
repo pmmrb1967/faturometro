@@ -6,6 +6,8 @@ import { Field, SelectField } from '../../components/Field';
 import { GroupBlock } from '../../components/GroupBlock';
 import { useOpenGroups } from '../../components/group-state';
 import { forecastInvoices } from '../../domain/forecast';
+import { monthGauge } from '../../domain/month-gauge';
+import { dueSoon } from '../../domain/upcoming';
 import { NO_SEARCH, searchIdle, type SearchFilters } from '../../domain/search';
 import { incomeMonth } from '../../domain/income';
 import {
@@ -50,7 +52,7 @@ import '../spending/spending.css';
 import { EVERY, frequencyOf, MONTH } from './frequency';
 import { moveOneOffExpenses } from './one-off-migration';
 import { saveOneOff } from './one-off-save';
-import { OneOffSection } from './OneOffSection';
+import { useOneOffEntry } from './one-off-entry';
 import { SectionHelp } from './SectionHelp';
 import './month.css';
 import { itemName } from './item-name';
@@ -58,32 +60,37 @@ import { KindTag } from './KindTag';
 import { lineKind } from './line-kind';
 import { MonthSearchBar, MonthSearchResults } from './MonthSearch';
 import { useSearchEntries } from './use-search-entries';
-import { MonthTotals } from './MonthTotals';
+import { DueSoon } from './DueSoon';
+import { KindCards, type KindCard } from './KindCards';
+import { MonthGauge } from './MonthGauge';
 import { useRememberedOrder } from './use-remembered-order';
 
-type Tab = 'expenses' | 'summary';
-
-/** Per-device choice: the tab "Este mês" opens on. */
-const TAB_KEY = 'faturometro.month.tab';
-/** Per-device choice: which blocks of "Despesas" are open (only the list, at first). */
+/** Per-device choice: which blocks of "Este mês" are open (only the list, at first). */
 const OPEN_GROUPS_KEY = 'faturometro.month.openGroups';
 const LIST = 'list';
 const copy = t.month;
 
+/** Where the blocks of the page are, for the cards above and for links. */
+const ANCHORS = {
+  list: 'mes-despesas',
+  charts: 'mes-graficos',
+  income: 'mes-receitas',
+  invoice: 'mes-faturas',
+  expenses: 'mes-periodicas',
+  oneOff: 'mes-pontuais',
+} as const;
+
 type SavedExpense = Omit<RecurringExpense, 'updatedAt'>;
 
-/** A link can ask for a tab (alerts open "Despesas"); otherwise, the last one on this device. */
-function firstTab(): Tab {
+/**
+ * Where a link asks the page to open: `?separador=` from the time of the tabs
+ * (alerts and Início open "despesas"; the old "Gastos" page opens "resumo").
+ */
+function askedAnchor(): string | undefined {
   const asked = new URLSearchParams(window.location.search).get('separador');
-  // "gastos" and "pagamentos": links from before the tabs were renamed.
-  if (asked === 'resumo' || asked === 'gastos') return 'summary';
-  if (asked === 'despesas' || asked === 'pagamentos') return 'expenses';
-  try {
-    const stored = localStorage.getItem(TAB_KEY);
-    return stored === 'summary' || stored === 'spending' ? 'summary' : 'expenses';
-  } catch {
-    return 'expenses';
-  }
+  if (asked === 'resumo' || asked === 'gastos') return ANCHORS.charts;
+  if (asked === 'despesas' || asked === 'pagamentos') return ANCHORS.list;
+  return undefined;
 }
 
 /**
@@ -94,7 +101,7 @@ function firstTab(): Tab {
 export function MonthPage() {
   const { session } = useSession();
   const [month, setMonth] = useState(monthOf(today()));
-  const [tab, setTab] = useState<Tab>(firstTab);
+  const [anchor] = useState(askedAnchor);
   const [search, setSearchFilters] = useState<SearchFilters>(NO_SEARCH);
   /** Line chosen in the search results, highlighted while its month is shown. */
   const [found, setFound] = useState<{ month: string; key: string } | null>(null);
@@ -114,41 +121,19 @@ export function MonthPage() {
     setSearch(NO_SEARCH);
     setFiltersOpen(false);
     if (key) {
-      // The lines are on "Despesas"; the remembered tab stays as it was.
-      setTab('expenses');
       setFound({ month: next, key });
     } else {
       window.scrollTo({ top: 0 });
     }
   }
 
-  function choose(next: Tab) {
-    setTab(next);
-    try {
-      localStorage.setItem(TAB_KEY, next);
-    } catch {
-      // Not remembered on this device; the choice still applies now.
-    }
-  }
-
   return (
     <>
       <h1>{t.nav.month}</h1>
-      <div className="compare-tabs" role="tablist" aria-label={t.nav.month}>
-        {(['expenses', 'summary'] as const).map((item) => (
-          <button
-            key={item}
-            type="button"
-            role="tab"
-            aria-selected={tab === item}
-            className="compare-tab"
-            onClick={() => choose(item)}
-          >
-            {copy.tabs[item]}
-          </button>
-        ))}
-      </div>
-      <p className="muted">{tab === 'summary' ? t.spending.intro : copy.intro}</p>
+      <SectionHelp>
+        <p className="muted">{copy.intro}</p>
+        <p className="muted">{t.spending.intro}</p>
+      </SectionHelp>
 
       <div className="month-nav">
         <button
@@ -185,18 +170,12 @@ export function MonthPage() {
       {searching ? (
         <MonthSearchResults filters={search} entries={entries} onOpen={openMonth} />
       ) : (
-        <>
-          <MonthTotals month={month} />
-          {tab === 'summary' ? (
-            <SummaryView month={month} onMonth={setMonth} />
-          ) : (
-            <ExpensesView
-              month={month}
-              onMonth={setMonth}
-              {...(found?.month === month ? { found: found.key } : {})}
-            />
-          )}
-        </>
+        <MonthView
+          month={month}
+          onMonth={setMonth}
+          {...(anchor ? { anchor } : {})}
+          {...(found?.month === month ? { found: found.key } : {})}
+        />
       )}
     </>
   );
@@ -208,17 +187,21 @@ function isInvoice(item: MonthItem): boolean {
 }
 
 /**
- * The tab "Despesas": the month's totals, every expense of the month (open at
- * first), then the blocks to add income, invoices, recurring expenses without
+ * The month on one page: the gauge, what to pay in the next days, the cards by
+ * kind (with the buttons to add), every expense of the month (open at first),
+ * the charts, then the blocks of income, invoices, recurring expenses without
  * an invoice and one-off expenses.
  */
-function ExpensesView({
+function MonthView({
   month,
   onMonth,
+  anchor,
   found,
 }: {
   month: string;
   onMonth: (month: string) => void;
+  /** Block a link asked for (`?separador=`): scrolled to once, when loaded. */
+  anchor?: string;
   /** Line chosen in the search results (its key): highlighted and scrolled to. */
   found?: string;
 }) {
@@ -230,11 +213,26 @@ function ExpensesView({
   const [order, setOrder] = useRememberedOrder('faturometro.month.order', MONTH_ORDERS);
   /** Statements (Via Verde) showing their invoices. */
   const [opened, setOpened] = useState<ReadonlySet<string>>(new Set());
+  /** The new income's form, opened from its card or in its block. */
+  const [addingIncome, setAddingIncome] = useState(false);
+  /** Block to bring into view once it is open (after the next render). */
+  const [scrollTo, setScrollRequest] = useState<{ target: string; count: number } | null>(
+    anchor ? { target: anchor, count: 0 } : null,
+  );
+  const scrollDone = useRef(-1);
+  const setScrollTo = (target: string) =>
+    setScrollRequest((previous) => ({ target, count: (previous?.count ?? 0) + 1 }));
   const [shownMonth, setShownMonth] = useState(month);
   if (month !== shownMonth) {
     setShownMonth(month);
     setEditing(null);
+    setAddingIncome(false);
   }
+  const oneOff = useOneOffEntry({
+    month,
+    onMonth,
+    onStart: () => openBlock('oneOff'),
+  });
   const data = useLiveQuery(async () => {
     if (!session) return null;
     const repos = session.repos;
@@ -259,13 +257,23 @@ function ExpensesView({
       repos.warranties.list(),
       repos.categories.list(),
     ]);
+    const counted = countedTransactions(transactions, invoices);
     return {
+      charts: {
+        invoices,
+        contracts,
+        expenses,
+        transactions: counted,
+        incomes,
+        providers,
+        categories,
+      },
       invoices: new Map(invoices.map((invoice) => [invoice.id, invoice])),
       contracts: new Map(contracts.map((contract) => [contract.id, contract])),
       providers: new Map(providers.map((provider) => [provider.id, provider])),
       expenses,
       payments,
-      transactions: countedTransactions(transactions, invoices),
+      transactions: counted,
       incomes,
       categories,
       warrantyByTransaction: new Map(
@@ -297,6 +305,30 @@ function ExpensesView({
     scrolledTo.current = found;
     document.querySelector('.is-found')?.scrollIntoView({ block: 'center' });
   }, [found, loaded, groupOpen, foundGroup, openGroup]);
+
+  // A block opened from a card (or asked by a link), brought into view once rendered.
+  useEffect(() => {
+    if (!scrollTo || !loaded || scrollDone.current === scrollTo.count) return;
+    scrollDone.current = scrollTo.count;
+    document
+      .getElementById(scrollTo.target)
+      ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [scrollTo, loaded]);
+
+  /** Opens a block of the page (by its group) and brings it into view. */
+  function openBlock(group: 'income' | 'invoice' | 'expenses' | 'oneOff' | typeof LIST) {
+    if (group !== LIST) groups.setOpen(group, true);
+    setScrollTo(group === LIST ? ANCHORS.list : ANCHORS[group]);
+  }
+
+  /** A card's name and total: the block of that kind (or the charts). */
+  function openTarget(target: string) {
+    const group = (Object.keys(ANCHORS) as (keyof typeof ANCHORS)[]).find(
+      (key) => ANCHORS[key] === target,
+    );
+    if (group && group !== 'charts') openBlock(group);
+    else setScrollTo(target);
+  }
 
   if (!session || !data) return null;
   const repos = session.repos;
@@ -542,9 +574,84 @@ function ExpensesView({
     );
   };
 
+  const gauge = monthGauge(month, summary.items, income.totalCents, date);
+  const soonRows =
+    month === monthOf(date)
+      ? dueSoon(lines, date).map(({ item, overdue }) => ({ item, overdue, name: nameOf(item) }))
+      : null;
+  const dueExpensesCents = sumCents(dueExpenses.map((expense) => expenseAmount(expense, month)));
+  const invoiceCents = sumCents(invoiceLines.map((item) => item.amountCents));
+  const oneOffCents = sumCents(oneOffs.map((transaction) => transaction.amountCents));
+  const cards: KindCard[] = [
+    {
+      kind: 'income',
+      title: copy.cards.income,
+      totalCents: income.totalCents,
+      count: copy.cards.incomeCount(income.items.length),
+      target: ANCHORS.income,
+      actions: readOnly ? null : (
+        <button
+          type="button"
+          className="action-secondary action-compact"
+          onClick={() => {
+            setAddingIncome(true);
+            openBlock('income');
+          }}
+        >
+          {copy.cards.addIncome}
+        </button>
+      ),
+    },
+    {
+      kind: 'invoice',
+      title: copy.cards.invoices,
+      totalCents: invoiceCents,
+      count: copy.cards.count(invoiceLines.length),
+      target: ANCHORS.invoice,
+      actions: readOnly ? null : (
+        <Link to="/app/faturas" className="action-secondary action-compact">
+          {copy.cards.addInvoice}
+        </Link>
+      ),
+    },
+    {
+      kind: 'expenses',
+      title: copy.cards.expenses,
+      totalCents: dueExpensesCents,
+      count: copy.cards.count(dueExpenses.length),
+      target: ANCHORS.expenses,
+      actions: readOnly ? null : (
+        <button
+          type="button"
+          className="action-secondary action-compact"
+          onClick={() => {
+            setEditing({ id: 'new', place: 'section' });
+            openBlock('expenses');
+          }}
+        >
+          {copy.cards.addExpense}
+        </button>
+      ),
+    },
+    {
+      kind: 'oneOff',
+      title: copy.cards.oneOff,
+      totalCents: oneOffCents,
+      count: copy.cards.count(oneOffs.length),
+      target: ANCHORS.oneOff,
+      actions: oneOff.actions('card'),
+    },
+  ];
+
   return (
     <>
+      <MonthGauge gauge={gauge} />
+      {soonRows && <DueSoon rows={soonRows} onPaid={(item, paid) => void setPaid(item, paid)} />}
+      <KindCards cards={cards} onOpen={openTarget} />
+      {oneOff.inputs}
+
       <GroupBlock
+        id={ANCHORS.list}
         title={copy.list.title}
         summary={copy.list.summary(lines.length, formatCents(summary.totalCents))}
         open={groups.isOpen(LIST)}
@@ -575,7 +682,17 @@ function ExpensesView({
         )}
       </GroupBlock>
 
+      <section id={ANCHORS.charts} className="month-charts" aria-label={copy.chartsTitle}>
+        <SummaryView
+          month={month}
+          onMonth={onMonth}
+          data={data.charts}
+          monthTotalCents={summary.totalCents}
+        />
+      </section>
+
       <GroupBlock
+        id={ANCHORS.income}
         title={t.spending.income.title}
         summary={
           income.items.length === 0
@@ -590,19 +707,19 @@ function ExpensesView({
           incomes={data.incomes}
           onMonth={onMonth}
           flat
+          adding={addingIncome}
+          onAdding={setAddingIncome}
           {...(found ? { found } : {})}
         />
       </GroupBlock>
 
       <GroupBlock
+        id={ANCHORS.invoice}
         title={copy.invoices.title}
         summary={
           invoiceLines.length === 0
             ? copy.invoices.emptyMonth
-            : copy.invoices.summary(
-                invoiceLines.length,
-                formatCents(sumCents(invoiceLines.map((item) => item.amountCents))),
-              )
+            : copy.invoices.summary(invoiceLines.length, formatCents(invoiceCents))
         }
         open={groups.isOpen('invoice')}
         onToggle={(open) => groups.setOpen('invoice', open)}
@@ -626,14 +743,12 @@ function ExpensesView({
       </GroupBlock>
 
       <GroupBlock
+        id={ANCHORS.expenses}
         title={copy.expenses.title}
         summary={
           dueExpenses.length === 0
             ? copy.expenses.emptyMonth
-            : copy.expenses.listSummary(
-                dueExpenses.length,
-                formatCents(sumCents(dueExpenses.map((expense) => expenseAmount(expense, month)))),
-              )
+            : copy.expenses.listSummary(dueExpenses.length, formatCents(dueExpensesCents))
         }
         open={groups.isOpen('expenses')}
         onToggle={(open) => groups.setOpen('expenses', open)}
@@ -709,16 +824,14 @@ function ExpensesView({
       </GroupBlock>
 
       <GroupBlock
+        id={ANCHORS.oneOff}
         title={copy.oneOff.title}
-        summary={copy.oneOff.summary(
-          oneOffs.length,
-          formatCents(sumCents(oneOffs.map((transaction) => transaction.amountCents))),
-        )}
+        summary={copy.oneOff.summary(oneOffs.length, formatCents(oneOffCents))}
         open={groups.isOpen('oneOff')}
         onToggle={(open) => groups.setOpen('oneOff', open)}
       >
-        <OneOffSection month={month} onMonth={onMonth}>
-          {oneOffLines.length > 0 && (
+        {oneOff.panel(
+          oneOffLines.length > 0 && (
             <ul className="list">
               {oneOffLines.map(({ item, transaction }) => (
                 <TransactionLine
@@ -733,8 +846,8 @@ function ExpensesView({
                 />
               ))}
             </ul>
-          )}
-        </OneOffSection>
+          ),
+        )}
       </GroupBlock>
     </>
   );
