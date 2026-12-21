@@ -10,14 +10,13 @@ import { AlertsStrip } from '../home/AlertsStrip';
 import { HomeCards } from '../home/HomeCards';
 import { HomeListsProvider } from '../home/HomeListsProvider';
 import { useStripItems } from '../home/use-strip-items';
-import { HouseholdSection } from '../household/HouseholdSection';
 import { GuestHomeNotice } from './GuestHomeNotice';
 import '../home/home.css';
 import './alerts.css';
 
 /**
- * Início on one screen: the alerts strip (opens every alert), the summary
- * cards, and below them the household detail with its periods and choices.
+ * Início on one screen: the alerts strip (opens every alert) and the summary
+ * cards, the chart's card carrying the periods and the "Incluir…" choices.
  */
 export function HomePage() {
   const { session } = useSession();
@@ -42,7 +41,6 @@ export function HomePage() {
       />
       <HomeListsProvider>
         <HomeCards />
-        <HouseholdSection />
       </HomeListsProvider>
       {/* Phones: the year card leaves it out to fit the first screen. */}
       <p className="home-social-tariff">

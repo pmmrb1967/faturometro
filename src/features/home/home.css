@@ -6,12 +6,6 @@
   container: home / inline-size;
 }
 
-/* "Ver detalhe" and "mudar" land below the sticky strip, not under it. */
-#detalhe,
-#detalhe-incluir {
-  scroll-margin-top: 72px;
-}
-
 .alerts-panel h2:focus {
   outline: none;
 }
@@ -513,20 +507,104 @@ a.alerts-row-message:focus-visible {
 }
 
 .home-bar-fill {
+  display: flex;
+  flex-direction: column-reverse;
   width: 100%;
   max-width: 44px;
   min-height: 2px;
+  overflow: hidden;
   border-radius: 4px 4px 0 0;
-  background: var(--accent-soft);
+  background: var(--chart-grid);
 }
 
-.home-bar-fill.is-current {
-  background: var(--accent);
+.home-bar-fill > span {
+  display: block;
+  flex: none;
+}
+
+/* The other months step back; the chosen one keeps its colours and an outline. */
+.home-bar:not(.is-current) .home-bar-fill {
+  opacity: 0.35;
+}
+
+.home-bar.is-current .home-bar-fill {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
 }
 
 .home-bar-label {
   font-size: 0.72rem;
   color: var(--muted);
+}
+
+.home-bar.is-current .home-bar-label {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.home-chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-chart-head h2 {
+  margin: 0;
+}
+
+.home-periods {
+  margin: 0;
+}
+
+.home-chart-month {
+  margin: 0;
+}
+
+.home-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 0.88rem;
+  list-style: none;
+}
+
+.home-chart-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 2px;
+}
+
+.home-chart .chart-table,
+.home-chart-help {
+  margin-top: 4px;
+}
+
+.home-includes {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  background: var(--tint);
+  border-radius: 10px;
+}
+
+.home-includes label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.home-includes input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
 }
 
 .home-first .action-primary {

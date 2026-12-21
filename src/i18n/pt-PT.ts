@@ -1361,11 +1361,6 @@ export const t = {
     },
   },
   household: {
-    title: {
-      last12: () => 'A tua casa nos últimos 12 meses',
-      thisYear: (year: string) => `A tua casa em ${year}, até hoje`,
-      lastYear: (year: string) => `A tua casa em ${year}`,
-    },
     periodsLabel: 'Período',
     periods: {
       last12: () => '12 meses',
@@ -1378,31 +1373,16 @@ export const t = {
       thisYear: (year: string) => `no mesmo período de ${year}`,
       lastYear: (year: string) => `em ${year}`,
     },
-    total: 'Total',
     previous: (difference: string, pct: string, up: boolean, against: string) =>
       `${up ? '+' : '−'}${difference} (${up ? '+' : '−'}${pct} %) do que ${against}`,
     same: (against: string) => `O mesmo que ${against}`,
-    bySector: 'Por tipo de despesa',
-    share: (amount: string, pct: string) => `${amount} (${pct} %)`,
-    chart: 'Faturas de cada mês',
     month: 'Mês',
-    value: 'Valor',
-    monthTitle: (month: string) => `Faturas emitidas em ${month}`,
-    monthTitleWithExpenses: (month: string, extras: string) =>
-      `Faturas emitidas e ${extras} de ${month}`,
     withExpenses: 'Incluir despesas periódicas sem fatura',
     withOneOff: 'Incluir gastos e despesas pontuais',
     expensesSeries: 'Periódicas sem fatura',
     oneOffSeries: 'Gastos e pontuais',
     /** Table header for Telecomunicações, which is too wide for a phone. */
     telecomShort: 'Telecom.',
-    /** What is added to the invoices, by which switches are on. */
-    extras: (expenses: boolean, oneOff: boolean) =>
-      expenses && oneOff
-        ? 'despesas periódicas sem fatura, gastos e despesas pontuais'
-        : oneOff
-          ? 'gastos e despesas pontuais'
-          : 'despesas periódicas sem fatura',
     /** The same, with their articles ("os gastos e as despesas pontuais"). */
     extrasNamed: (expenses: boolean, oneOff: boolean) =>
       expenses && oneOff
@@ -1410,17 +1390,12 @@ export const t = {
         : oneOff
           ? 'os gastos e as despesas pontuais'
           : 'as despesas periódicas sem fatura',
-    invoicesTotal: 'Faturas',
-    totalWithExpenses: (extras: string) => `Com ${extras}`,
-    forecastWithExpenses: (extras: string) => `Próximos 12 meses, com ${extras}`,
     previousInvoicesOnly: (extras: string) =>
       `Esta comparação conta só as faturas: ${extras} não entram.`,
-    chartWithExpenses: (extras: string) => `Faturas e ${extras} de cada mês`,
     expensesNote:
       'As despesas periódicas sem fatura contam no mês em que vencem, com os valores e o último mês que escreveste em "Este mês".',
     oneOffNote:
       'Os gastos e as despesas pontuais contam no mês do seu dia; nos próximos 12 meses, só os que já escreveste em "Este mês".',
-    forecast: 'Próximos 12 meses (estimativa)',
     switchSaving: (amount: string) =>
       `Com as mudanças de fornecedor, poupaste cerca de ${amount} até agora (estimativa).`,
     switchCost: (amount: string) =>
@@ -1462,6 +1437,12 @@ export const t = {
       upcomingNone: 'Nada por pagar até ao fim do mês.',
       seeAll: 'Ver todos',
       year: 'Últimos 12 meses',
+      /** The year card's title, by the period chosen on the chart. */
+      periodTitle: {
+        last12: () => 'Últimos 12 meses',
+        thisYear: (year: string) => `${year}, até hoje`,
+        lastYear: (year: string) => year,
+      },
       total: 'Total',
       forecast: 'Próximos 12 meses',
       includesLine: (expenses: boolean, oneOff: boolean) =>
@@ -1478,9 +1459,9 @@ export const t = {
       chartTitle: (anyIncluded: boolean) =>
         anyIncluded ? 'Despesas de cada mês' : 'Faturas de cada mês',
       chartLabel: (title: string, from: string, to: string) => `${title}, de ${from} a ${to}`,
-      thisMonth: (month: string, amount: string) => `${month}: ${amount}`,
+      thisMonth: (month: string) => `${month}: `,
+      legendLabel: (month: string) => `Por tipo de despesa, em ${month}`,
       barLabel: (month: string, amount: string) => `${month}: ${amount}`,
-      detail: 'Ver detalhe',
       firstInvoice: 'Carrega a primeira fatura para veres os últimos 12 meses.',
       firstInvoiceAction: 'Carregar fatura',
     },
