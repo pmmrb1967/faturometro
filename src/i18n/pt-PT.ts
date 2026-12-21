@@ -612,7 +612,7 @@ export const t = {
         salary: 'O que recebes do trabalho ou da reforma, todos os meses.',
         rent: 'Rendas pagas pelos teus inquilinos.',
         interest: 'Juros de depósitos, certificados e semelhantes.',
-        dividends: 'Dividendos de ações ou fundos.',
+        dividends: 'Dividendos de ações, ETF ou fundos, e as mais-valias da venda de ações ou ETF.',
         bonus: 'Prémios de trabalho e subsídios de férias e de Natal.',
         other: 'O resto, como ganhos em apostas ou a venda de um objeto usado.',
       },
@@ -652,7 +652,7 @@ export const t = {
     income: {
       title: 'Receitas',
       intro:
-        'O que entra em casa, como o vencimento, rendas de inquilinos, juros ou dividendos. Escreves uma vez e aparece nos meses em que entra, no mês da data de entrada.',
+        'O que entra em casa, como o vencimento, rendas de inquilinos, juros ou dividendos e mais-valias da bolsa. Escreves uma vez e aparece nos meses em que entra, no mês da data de entrada.',
       balanceHint:
         'O saldo, em cima, conta todo o mês: as receitas e os gastos que ainda vão acontecer. A linha do gráfico vai só até hoje.',
       empty: 'Ainda não acrescentaste nenhuma receita.',
@@ -666,7 +666,7 @@ export const t = {
         salary: 'Vencimento ou pensão',
         rent: 'Rendas recebidas',
         interest: 'Juros',
-        dividends: 'Dividendos',
+        dividends: 'Bolsa',
         bonus: 'Prémio ou subsídio',
         other: 'Outra receita',
       },

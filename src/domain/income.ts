@@ -11,7 +11,7 @@ export const INCOME_KINDS = [
   'salary',
   'rent',
   'interest',
-  'dividends',
+  'dividends', // Shown as "Bolsa": dividends and capital gains from shares and ETFs.
   'bonus',
   'other',
 ] as const satisfies readonly IncomeKind[];
