@@ -377,6 +377,10 @@ a.alerts-row-message:focus-visible {
   border-top: 1px solid var(--border);
 }
 
+.home-balance-negative strong {
+  color: var(--danger);
+}
+
 .home-upcoming {
   display: none;
 }

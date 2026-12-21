@@ -51,6 +51,7 @@ export function MonthCards() {
   const hasIncome = income.items.length > 0;
   const paidShare = summary.totalCents > 0 ? (summary.paidCents / summary.totalCents) * 100 : 0;
   const next = upcoming[0];
+  const balanceCents = income.totalCents - summary.totalCents;
 
   return (
     <>
@@ -71,9 +72,21 @@ export function MonthCards() {
         {hasIncome && (
           <p className="home-month-foot">
             <span>{copy.income(formatCents(income.totalCents))}</span>
-            <span>
-              {copy.balance} <strong>{formatCents(income.totalCents - summary.totalCents)}</strong>
-            </span>
+            {balanceCents < 0 ? (
+              // Red with a minus sign, as Este mês marks expenses above the income; the sign says it without the colour.
+              <span className="home-balance-negative">
+                <span aria-hidden="true">
+                  {copy.balance} <strong>−{formatCents(-balanceCents)}</strong>
+                </span>
+                <span className="visually-hidden">
+                  {copy.negativeBalance(formatCents(-balanceCents))}
+                </span>
+              </span>
+            ) : (
+              <span>
+                {copy.balance} <strong>{formatCents(balanceCents)}</strong>
+              </span>
+            )}
           </p>
         )}
       </section>

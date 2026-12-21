@@ -1432,6 +1432,7 @@ export const t = {
       paidOf: (paid: string, total: string) => `Pago ${paid} de ${total}`,
       income: (amount: string) => `Receitas ${amount}`,
       balance: 'Saldo',
+      negativeBalance: (amount: string) => `Saldo negativo: ${amount}`,
       next: (name: string, date: string) => `Próximo: ${name}, ${date}`,
       upcoming: 'Próximos pagamentos',
       upcomingNone: 'Nada por pagar até ao fim do mês.',
