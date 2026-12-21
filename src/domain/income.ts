@@ -11,10 +11,16 @@ export const INCOME_KINDS = [
   'salary',
   'rent',
   'interest',
-  'dividends', // Shown as "Bolsa": dividends and capital gains from shares and ETFs.
+  'dividends', // Shown as "Bolsa": dividends and capital gains (or losses) from shares and ETFs.
   'bonus',
   'other',
 ] as const satisfies readonly IncomeKind[];
+
+/**
+ * The only kind that can be below zero: on the stock market, a sale can be a
+ * loss, which takes away from the month's income.
+ */
+export const SIGNED_INCOME_KIND: IncomeKind = 'dividends';
 
 export interface IncomeItem {
   /** Stable key of the line. */

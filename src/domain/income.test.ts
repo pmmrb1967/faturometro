@@ -30,6 +30,17 @@ describe('incomeMonth', () => {
     expect(month.totalCents).toBe(200000);
   });
 
+  it('takes a loss on the stock market away from the month', () => {
+    const loss = income('sale', {
+      kind: 'dividends',
+      amountCents: -30000,
+      oneOff: true,
+      startMonth: '2026-10',
+      endMonth: '2026-10',
+    });
+    expect(incomeMonth('2026-10', [income('salary'), loss]).totalCents).toBe(120000);
+  });
+
   it('counts only between the first and last month', () => {
     const stopped = income('old', { startMonth: '2026-03', endMonth: '2026-09' });
     expect(incomeMonth('2026-02', [stopped]).totalCents).toBe(0);

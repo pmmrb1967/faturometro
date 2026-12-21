@@ -674,6 +674,10 @@ export const t = {
       namePlaceholder: 'Ex.: Apartamento de Braga',
       amount: 'Valor líquido, em euros',
       amountHint: 'O que entra mesmo na conta, depois de impostos e descontos.',
+      amountHintStock:
+        'Depois de impostos e comissões. Numa venda com perda (menos-valia), escreve o valor e escolhe "Perda": desconta nas receitas do mês.',
+      sign: { legend: 'Ganho ou perda', gain: 'Ganho', loss: 'Perda' },
+      lossLabel: (amount: string) => `perda de ${amount}`,
       every: 'Periodicidade',
       oneOff: 'Pontual',
       oneOffHint: 'Entra uma vez, como um prémio. Se entra todos os anos, escolhe "Anual".',

@@ -44,7 +44,8 @@ export function MonthGauge({ gauge }: { gauge: Gauge }) {
             ? copy.spentOf(formatCents(totalCents), formatCents(incomeCents))
             : copy.spent(formatCents(totalCents))}
         </strong>
-        {hasIncome && (
+        {/* A loss on the stock market can leave the income below zero: the balance still shows. */}
+        {incomeCents !== 0 && (
           <span className={balanceCents < 0 ? 'month-gauge-over' : 'month-gauge-balance'}>
             {balanceCents < 0
               ? copy.over(formatCents(-balanceCents))

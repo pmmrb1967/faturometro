@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Field, SelectField } from '../../components/Field';
-import { INCOME_KINDS } from '../../domain/income';
+import { INCOME_KINDS, SIGNED_INCOME_KIND } from '../../domain/income';
 import { expenseAmount, withAmountFrom } from '../../domain/month';
 import type { Income, IncomeKind } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
@@ -23,9 +23,11 @@ export function IncomeForm({
   const shownAmount = initial ? expenseAmount(initial, month) : undefined;
   const [kind, setKind] = useState<IncomeKind>(initial?.kind ?? 'salary');
   const [name, setName] = useState(initial?.name ?? '');
+  // The amount is typed without a sign; a loss on the stock market is chosen apart.
   const [amount, setAmount] = useState(
-    shownAmount !== undefined ? centsToPtInput(shownAmount) : '',
+    shownAmount !== undefined ? centsToPtInput(Math.abs(shownAmount)) : '',
   );
+  const [loss, setLoss] = useState(shownAmount !== undefined && shownAmount < 0);
   const [fromMonth, setFromMonth] = useState(month);
   const [every, setEvery] = useState<Income['everyMonths'] | typeof ONE_OFF>(
     initial?.oneOff ? ONE_OFF : (initial?.everyMonths ?? 1),
@@ -35,7 +37,9 @@ export function IncomeForm({
   const [endMonth, setEndMonth] = useState(initial?.oneOff ? '' : (initial?.endMonth ?? ''));
   const [errors, setErrors] = useState<Partial<Record<keyof typeof copy.errors, string>>>({});
   const id = initial?.id ?? 'new';
-  const amountCents = parsePtAmount(amount);
+  const typedCents = parsePtAmount(amount);
+  const signed = kind === SIGNED_INCOME_KIND;
+  const amountCents = typedCents !== null && signed && loss ? -typedCents : typedCents;
   const oneOff = every === ONE_OFF;
   // A new amount from a month on: earlier months keep theirs. A one-off has only one month.
   const amountChanged =
@@ -45,7 +49,7 @@ export function IncomeForm({
     event.preventDefault();
     const day = Number(dueDay);
     const found: typeof errors = {};
-    if (amountCents === null || amountCents <= 0) found.amount = copy.errors.amount;
+    if (typedCents === null || typedCents <= 0) found.amount = copy.errors.amount;
     if (!Number.isInteger(day) || day < 1 || day > 31) found.dueDay = copy.errors.dueDay;
     if (!MONTH.test(startMonth)) found.startMonth = copy.errors.startMonth;
     if (!oneOff && endMonth && (!MONTH.test(endMonth) || endMonth < startMonth)) {
@@ -87,7 +91,12 @@ export function IncomeForm({
         id={`income-kind-${id}`}
         label={copy.kind}
         value={kind}
-        onChange={(event) => setKind(event.target.value as IncomeKind)}
+        onChange={(event) => {
+          const chosen = event.target.value as IncomeKind;
+          setKind(chosen);
+          // A new stock market income is usually one sale or one dividend.
+          if (!initial && chosen === SIGNED_INCOME_KIND) setEvery(ONE_OFF);
+        }}
       >
         {INCOME_KINDS.map((item) => (
           <option key={item} value={item}>
@@ -105,12 +114,35 @@ export function IncomeForm({
       <Field
         id={`income-amount-${id}`}
         label={copy.amount}
-        hint={copy.amountHint}
+        hint={signed ? copy.amountHintStock : copy.amountHint}
         inputMode="decimal"
         value={amount}
         error={errors.amount}
         onChange={(event) => setAmount(event.target.value)}
       />
+      {signed && (
+        <fieldset className="income-sign">
+          <legend>{copy.sign.legend}</legend>
+          <label>
+            <input
+              type="radio"
+              name={`income-sign-${id}`}
+              checked={!loss}
+              onChange={() => setLoss(false)}
+            />
+            {copy.sign.gain}
+          </label>
+          <label>
+            <input
+              type="radio"
+              name={`income-sign-${id}`}
+              checked={loss}
+              onChange={() => setLoss(true)}
+            />
+            {copy.sign.loss}
+          </label>
+        </fieldset>
+      )}
       {amountChanged && (
         <Field
           id={`income-from-${id}`}

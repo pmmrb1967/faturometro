@@ -22,6 +22,11 @@ function nameOf(income: Income): string {
  * What comes in: the incomes of the month, and adding, changing or stopping one.
  * Inside a block that already opens and closes, the list is shown as it is.
  */
+/** A loss on the stock market says so, not only by a minus sign. */
+function amountText(cents: number): string {
+  return cents < 0 ? copy.lossLabel(formatCents(-cents)) : formatCents(cents);
+}
+
 export function IncomeSection({
   month,
   incomes,
@@ -118,7 +123,7 @@ export function IncomeSection({
                   <span className="meta">
                     {[
                       income.name ? copy.kinds[income.kind] : undefined,
-                      formatCents(expenseAmount(income, month)),
+                      amountText(expenseAmount(income, month)),
                       frequencyOf(income),
                       copy.day(income.dueDay),
                       income.oneOff
