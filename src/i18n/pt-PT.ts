@@ -502,6 +502,42 @@ export const t = {
       saved: (label: string) => `Guardado no contrato ${label}.`,
     },
   },
+  priceNotices: {
+    cardTitle: (date: string) => `Preços novos a partir de ${date}`,
+    notInvoice: (issuer: string) =>
+      `Carta da ${issuer} com alteração de preços: não é uma fatura. Os preços, sem IVA, ficam no contrato para conferir as próximas faturas. A carta não é guardada: fica com o original.`,
+    noContract: (issuer: string) =>
+      `Não encontrei um contrato da ${issuer} a que estes preços se apliquem. Adiciona primeiro uma fatura e volta a ler a carta.`,
+    save: 'Guardar no contrato',
+    saved: (labels: string) => `Preços guardados: ${labels}.`,
+    sectionTitle: 'Preços anunciados pelo fornecedor',
+    since: (date: string) =>
+      `Preços sem IVA, em vigor a partir de ${date}, segundo a carta que leste.`,
+    checked: (date: string) => `Comparação com a fatura de ${date}:`,
+    waiting: 'Comparamos com a próxima fatura que já tenha estes preços.',
+    remove: 'Apagar estes preços',
+    networkNote:
+      'Os preços anunciados incluem as tarifas de acesso às redes, que a ERSE pode alterar entretanto. Se a diferença não vier daí, pede uma explicação ao fornecedor.',
+    items: {
+      power: 'Potência',
+      fixedGas: 'Termo fixo',
+      simple: 'Energia',
+      off_empty: 'Energia fora de vazio',
+      empty: 'Energia em vazio',
+    },
+    same: (label: string, price: string) => `${label}: ${price}, como anunciado.`,
+    different: (
+      label: string,
+      announced: string,
+      billed: string,
+      above: boolean,
+      amount?: string,
+    ) =>
+      `${label}: a fatura cobra ${billed}, ${above ? 'acima' : 'abaixo'} dos ${announced} anunciados` +
+      (amount ? ` (${above ? 'mais' : 'menos'} ${amount} nesta fatura, sem IVA).` : '.'),
+    unknown: (label: string, announced: string) =>
+      `${label}: anunciado ${announced}; não consegui confirmar o preço nesta fatura.`,
+  },
   spending: {
     intro:
       'Para onde vai o dinheiro de cada mês: as faturas, as despesas periódicas sem fatura e os gastos e despesas pontuais, ao longo do mês e do ano e por categoria. Com as receitas, vês também o saldo.',
@@ -2676,8 +2712,16 @@ export const t = {
         'Esta fatura só tem o total (lida pelo código QR), por isso não há linhas para comparar. Com a mensalidade contratada guardada, comparamos o total.',
       onlyOne: 'Ainda só há uma fatura: a comparação começa na próxima.',
       nothing: 'Não encontrámos alterações de preços, descontos ou cobranças.',
-      priceChanged: (description: string, before: string, after: string) =>
-        `${description}: o preço passou de ${before} para ${after}.`,
+      priceChanged: (
+        description: string,
+        before: string,
+        after: string,
+        since?: string,
+        duringPrevious?: boolean,
+      ) =>
+        `${description}: o preço passou de ${before} para ${after}` +
+        (since ? ` a partir de ${since}` : '') +
+        (duringPrevious ? ', a meio da fatura anterior.' : '.'),
       feeChanged: (description: string, before: string, after: string) =>
         `${description}: passou de ${before} para ${after}.`,
       discountEnded: (description: string, amount: string) =>

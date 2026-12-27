@@ -271,7 +271,7 @@ export async function storeLinesAndReadings(
   lines: readonly ExtractedLine[],
   readings: readonly ExtractedReading[],
 ): Promise<void> {
-  for (const line of lines) {
+  for (const [position, line] of lines.entries()) {
     await repos.invoiceLines.put({
       id: crypto.randomUUID(),
       invoiceId: invoice.id,
@@ -282,6 +282,9 @@ export async function storeLinesAndReadings(
       ...(line.unit ? { unit: line.unit } : {}),
       ...(line.unitPrice ? { unitPrice: line.unitPrice } : {}),
       ...(line.period ? { period: line.period } : {}),
+      ...(line.dateFrom ? { dateFrom: line.dateFrom } : {}),
+      ...(line.dateTo ? { dateTo: line.dateTo } : {}),
+      position,
     });
   }
   for (const reading of readings) {

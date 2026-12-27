@@ -21,7 +21,15 @@ export interface Field<T> {
 
 export type ExtractedLine = Pick<
   InvoiceLine,
-  'kind' | 'description' | 'amountCents' | 'quantity' | 'unit' | 'unitPrice' | 'period'
+  | 'kind'
+  | 'description'
+  | 'amountCents'
+  | 'quantity'
+  | 'unit'
+  | 'unitPrice'
+  | 'period'
+  | 'dateFrom'
+  | 'dateTo'
 > & {
   /** VAT rate the line is taxed at, in percent (e.g. 23), when the invoice says so. */
   vatRate?: number;

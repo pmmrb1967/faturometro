@@ -161,6 +161,20 @@ describe('ingestFile', () => {
     });
   });
 
+  it('reads a letter with new prices, which is not an invoice', async () => {
+    const letter = layoutFixtures('repsol-docs')[0]!;
+    const outcome = await ingestFile(
+      { bytes: PDF_BYTES, mime: 'application/pdf' },
+      deps({ readPdf: async () => ({ pages: letter.pages, qrs: [] }) }),
+    );
+    expect(outcome).toMatchObject({
+      kind: 'read',
+      qrStatus: 'missing',
+      priceNotice: { issuerName: 'Repsol', prices: { effectiveDate: '2026-05-11' } },
+    });
+    expect(outcome).not.toHaveProperty('parsed');
+  });
+
   it('rejects other file types', async () => {
     expect(
       await ingestFile({ bytes: new Uint8Array([1, 2, 3]), mime: 'text/plain' }, deps()),

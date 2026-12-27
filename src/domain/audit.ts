@@ -5,16 +5,20 @@
  * never says whether a change is allowed (CLAUDE.md rule 6).
  */
 import type { Cents } from '../lib/money';
+import {
+  comparePrices,
+  inInvoiceOrder,
+  lineKey,
+  type PriceChange,
+  type PricedLine as Line,
+} from './line-prices';
 import type { Contract, Invoice, InvoiceLine, Sector } from './types';
 
-type Line = Pick<
-  InvoiceLine,
-  'kind' | 'description' | 'amountCents' | 'quantity' | 'unit' | 'unitPrice' | 'period'
->;
+export { lineKey };
 
 export type AuditFinding =
   /** A unit price (€/kWh, €/day, €/m³…) changed. */
-  | { kind: 'price_changed'; description: string; unit?: string; before: string; after: string }
+  | ({ kind: 'price_changed'; description: string; unit?: string } & PriceChange)
   /** A fixed charge (monthly fee, add-on, equipment) changed. */
   | { kind: 'fee_changed'; description: string; beforeCents: Cents; afterCents: Cents }
   /** A discount of the previous invoice is gone. */
@@ -54,23 +58,9 @@ const NEW_CHARGE_KINDS: readonly InvoiceLine['kind'][] = [
 /** Differences below this are rounding. */
 const TOLERANCE_CENTS = 5;
 
-/** Same line on two invoices: kind, period and description without numbers or dates. */
-export function lineKey(line: Pick<Line, 'kind' | 'period' | 'description'>): string {
-  const text = line.description
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/\p{M}/gu, '')
-    // Tiers ("1º escalão") stay apart; other numbers (dates, amounts) are dropped.
-    .replace(/(\d+)\s*[ºª]/g, (_, n: string) => ` tier${'abcdefghij'[Number(n) % 10]} `)
-    .replace(/[\d.,/%€:-]+/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-  return `${line.kind}|${line.period ?? ''}|${text}`;
-}
-
 function group(lines: readonly Line[]): Map<string, Line[]> {
   const groups = new Map<string, Line[]>();
-  for (const line of lines) {
+  for (const line of inInvoiceOrder(lines)) {
     // Taxes (IEC, audiovisual contribution…) are set by law, not by the supplier.
     if (line.kind === 'tax') continue;
     if (line.amountCents === 0 && line.unitPrice === undefined) continue;
@@ -83,12 +73,6 @@ function group(lines: readonly Line[]): Map<string, Line[]> {
 }
 
 const sum = (lines: readonly Line[]) => lines.reduce((total, line) => total + line.amountCents, 0);
-
-/** The price in force at the end of the period: the last priced line with a positive quantity. */
-function lastPrice(lines: readonly Line[]): string | undefined {
-  return lines.filter((line) => line.unitPrice !== undefined && (line.quantity ?? 1) > 0).at(-1)
-    ?.unitPrice;
-}
 
 /**
  * Recurring charges with VAT (fixed charges and discounts). Lines that add up
@@ -110,7 +94,7 @@ export interface AuditInput {
   contract: Pick<Contract, 'sector' | 'loyaltyEndDate' | 'monthlyPriceCents'>;
   invoice: Pick<Invoice, 'id' | 'issueDate' | 'totalCents' | 'extraUsage'>;
   lines: readonly Line[];
-  previous?: Pick<Invoice, 'id' | 'totalCents'>;
+  previous?: Pick<Invoice, 'id' | 'totalCents'> & Partial<Pick<Invoice, 'periodStart'>>;
   previousLines?: readonly Line[];
 }
 
@@ -135,16 +119,18 @@ export function auditInvoice(input: AuditInput): InvoiceAudit {
         }
         continue;
       }
-      const priceNow = lastPrice(lines);
-      const priceBefore = lastPrice(old);
-      if (priceNow !== undefined && priceBefore !== undefined) {
-        if (Number(priceNow) !== Number(priceBefore)) {
+      const change = comparePrices(old, lines, {
+        ...(previous.periodStart ? { previousStart: previous.periodStart } : {}),
+        // Water tiers bill several prices at once: without dates, that is not a change.
+        singlePrice: contract.sector === 'electricity' || contract.sector === 'gas',
+      });
+      if (change !== null) {
+        if (change !== 'same') {
           findings.push({
             kind: 'price_changed',
             description: first.description,
             ...(first.unit ? { unit: first.unit } : {}),
-            before: priceBefore,
-            after: priceNow,
+            ...change,
           });
         }
         continue;

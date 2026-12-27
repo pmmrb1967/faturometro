@@ -2,11 +2,12 @@ import type { Repositories } from '../../db/repositories';
 import { auditInvoice, type AuditFinding, type InvoiceAudit } from '../../domain/audit';
 import type { Contract, Invoice } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
+import { formatIsoDate } from '../../lib/dates';
 import { formatCents } from '../../lib/money';
 
 const copy = t.contracts.audit;
 
-function unitPrice(value: string, unit?: string): string {
+export function unitPrice(value: string, unit?: string): string {
   const price = `${value.replace('.', ',')} €`;
   return unit ? `${price}/${copy.units[unit] ?? unit}` : price;
 }
@@ -19,6 +20,8 @@ export function findingText(finding: AuditFinding): string {
         finding.description,
         unitPrice(finding.before, finding.unit),
         unitPrice(finding.after, finding.unit),
+        finding.since ? formatIsoDate(finding.since) : undefined,
+        finding.duringPrevious,
       );
     case 'fee_changed':
       return copy.feeChanged(

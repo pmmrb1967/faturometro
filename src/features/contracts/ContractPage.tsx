@@ -18,6 +18,7 @@ import { insuranceRenewalDate } from '../../domain/insurance';
 import { socialTariffState } from '../../domain/social-tariff';
 import type { Contract, Invoice } from '../../domain/types';
 import { InsuranceSection } from '../insurance/InsuranceSection';
+import { PriceNoticeSection } from '../price-notices/PriceNoticeSection';
 import { SocialTariffAdvice } from '../social-tariff/SocialTariffAdvice';
 import { AuditSection } from './AuditSection';
 import { EarlyExitSection } from './EarlyExitSection';
@@ -223,6 +224,8 @@ export function ContractPage() {
       <InsuranceSection contract={contract} />
 
       <AuditSection contract={contract} invoices={invoices} />
+
+      <PriceNoticeSection contract={contract} invoices={invoices} />
 
       {contract.active &&
         contract.sector === 'telecom' &&

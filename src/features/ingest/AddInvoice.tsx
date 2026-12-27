@@ -35,6 +35,7 @@ import {
 import { emptyForm, formFromParsed, formFromQr, type FormBase } from '../invoices/form';
 import { ReviewForm } from '../invoices/ReviewForm';
 import { PolicyDocumentCard } from '../insurance/PolicyDocumentCard';
+import { PriceNoticeCard } from '../price-notices/PriceNoticeCard';
 import './ingest.css';
 
 const copy = t.ingest;
@@ -431,6 +432,8 @@ function Outcome({
 
   // A renewal letter or particular conditions: not an invoice.
   if (outcome.policyDocument) return <PolicyDocumentCard document={outcome.policyDocument} />;
+  // A supplier's letter with new prices: not an invoice either.
+  if (outcome.priceNotice) return <PriceNoticeCard document={outcome.priceNotice} />;
 
   if (outcome.qrStatus !== 'ok') {
     if (status[0])

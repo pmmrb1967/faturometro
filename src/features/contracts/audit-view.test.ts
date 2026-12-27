@@ -23,6 +23,21 @@ describe('findingText', () => {
     ).toBe('Potência: o preço passou de 0,3 €/dia para 0,31 €/dia.');
   });
 
+  it('says when a price changed, also in the middle of the previous invoice', () => {
+    const change = {
+      kind: 'price_changed',
+      description: 'Potência',
+      unit: 'day',
+      before: '0.1',
+      after: '0.2',
+      since: '2026-05-11',
+    } as const;
+    expect(findingText(change)).toMatch(/para 0,2 €\/dia a partir de 11-05-2026\.$/);
+    expect(findingText({ ...change, duringPrevious: true })).toMatch(
+      /a partir de 11-05-2026, a meio da fatura anterior\.$/,
+    );
+  });
+
   it('writes amounts in euros', () => {
     expect(
       findingText({ kind: 'discount_ended', description: 'Desconto Pacote', amountCents: 1000 }),

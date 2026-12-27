@@ -17,6 +17,7 @@ import {
 import {
   amount,
   date,
+  dayMonthRange,
   decimalString,
   findItem,
   normalize,
@@ -28,7 +29,7 @@ import {
 
 const ID = 'repsol';
 /** Field A of the QR code on Repsol invoices (fixtures). */
-const NIF = '500246963';
+export const NIF = '500246963';
 
 const PERIODS: [RegExp, ConsumptionPeriod][] = [
   [/fora de vazio/i, 'off_empty'],
@@ -159,6 +160,15 @@ function parseLines(page: PageText, result: ExtractedInvoice) {
     const basisText = row.items.find((item) => item.x > 190 && item.x < 225)?.str.trim() ?? '';
     const basis = /^acerto$/i.test(basisText) ? 'adjustment' : readingTypeOf(basisText);
     if (basis) line.basis = basis;
+    // Days covered ("22/10 a 01/11"): two lines of the same kind when the price changed.
+    const reference = result.periodEnd?.value;
+    const range = reference
+      ? row.items.map((item) => dayMonthRange(item.str, reference, 0)).find(Boolean)
+      : undefined;
+    if (range) {
+      line.dateFrom = range.start;
+      line.dateTo = range.end;
+    }
     const explanation = row.items.find((item) => EXPLANATION.test(normalize(item.str)));
     const match = explanation ? EXPLANATION.exec(normalize(explanation.str)) : null;
     if (match) {
@@ -208,8 +218,8 @@ export function escalaoOf(page: PageText): 1 | 2 | 3 | 4 | undefined {
 export const repsolParser: Parser = {
   id: ID,
   name: 'Repsol',
-  version: '1.3.0',
-  updated: '2026-10-18',
+  version: '1.4.0',
+  updated: '2026-12-27',
   sectors: ['electricity', 'gas'],
   issuerNifs: [NIF],
 

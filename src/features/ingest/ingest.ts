@@ -6,6 +6,7 @@
  */
 import { sha256Hex } from '../../lib/crypto';
 import { PdfPasswordError, type PageText, type PasswordProblem } from '../../pdf/text';
+import { readPriceNotice, type PriceNoticeDocument } from '../../parsers/price-notices';
 import { readPolicyDocument, type PolicyDocument } from '../../parsers/policy-documents';
 import { directDebitInText } from '../../parsers/direct-debit';
 import { findParser } from '../../parsers/registry';
@@ -59,6 +60,8 @@ export type IngestOutcome =
       parsed?: ParsedDocument;
       /** Without a QR code: an insurance document that updates a policy (not an invoice). */
       policyDocument?: PolicyDocument;
+      /** Without a QR code: a supplier's letter with new prices (not an invoice). */
+      priceNotice?: PriceNoticeDocument;
       /** The password that opened the PDF, if one was needed. */
       usedPassword?: string;
       /** Direct debit day said in the text, whatever the layout (a reader's own wins). */
@@ -178,6 +181,8 @@ export async function ingestFile(
   if (qrStatus !== 'ok') {
     const policyDocument = pages.length > 0 ? readPolicyDocument(pages) : null;
     if (policyDocument) outcome.policyDocument = policyDocument;
+    const priceNotice = pages.length > 0 ? readPriceNotice(pages) : null;
+    if (priceNotice) outcome.priceNotice = priceNotice;
     const parsed = runParser(pages, []);
     if (parsed) outcome.parsed = parsed;
   }

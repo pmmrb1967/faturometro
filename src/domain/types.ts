@@ -119,6 +119,8 @@ export interface Contract extends SyncMeta {
     distributor?: string;
   };
   insurance?: InsuranceDetails;
+  /** Prices the supplier announced by letter, oldest first. */
+  priceNotices?: PriceNotice[];
   telecom?: {
     services: TelecomService[];
     /** Read from an invoice and not yet confirmed by the user. */
@@ -134,6 +136,15 @@ export interface Contract extends SyncMeta {
   /** The contract that replaced this one (same sector, new supplier). */
   replacedById?: string;
   createdAt: IsoDateTime;
+}
+
+/** Prices announced in a supplier's letter, only those that apply to the contract (without VAT). */
+export interface PriceNotice {
+  effectiveDate: IsoDate;
+  /** €/day: contracted power (electricity) or fixed term (gas), network tariffs included. */
+  fixedPerDay?: string;
+  /** €/kWh, network tariffs included; 'simple' is also the price of gas. */
+  energy: Partial<Record<'simple' | 'off_empty' | 'empty', string>>;
 }
 
 /** First and last day to send a meter reading (both included). */
@@ -201,6 +212,11 @@ export interface InvoiceLine extends SyncMeta {
   /** €/unit with up to 6 decimal places, kept as a decimal string to avoid float drift. */
   unitPrice?: string;
   period?: ConsumptionPeriod;
+  /** Days the line covers, when printed: a price that changes mid-invoice splits a line in two. */
+  dateFrom?: IsoDate;
+  dateTo?: IsoDate;
+  /** Order on the invoice (from 0). Missing on lines saved before 2026-12-27. */
+  position?: number;
 }
 
 export interface Reading extends SyncMeta {

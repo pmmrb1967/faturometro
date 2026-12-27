@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 2,
+  "parserId": "repsol-docs",
+  "synthetic": true,
+  "qrs": [],
+  "pages": [
+    {
+      "page": 1,
+      "width": 595,
+      "height": 842,
+      "items": [
+        {
+          "str": "Assunto:",
+          "x": 55,
+          "y": 148,
+          "width": 36.8,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "Atualização das Condições Contratuais",
+          "x": 101,
+          "y": 148,
+          "width": 170.2,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "Exemplo sintético: o seu tarifário será atualizado a partir de",
+          "x": 55,
+          "y": 232,
+          "width": 285.2,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "11/05/2026",
+          "x": 55,
+          "y": 244,
+          "width": 46,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": ", conforme indicado na tabela abaixo.",
+          "x": 112,
+          "y": 244,
+          "width": 170.2,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "ELETRICIDADE",
+          "x": 282,
+          "y": 308,
+          "width": 55.2,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "Tarifa",
+          "x": 148,
+          "y": 327,
+          "width": 27.6,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "SIMPLES",
+          "x": 236,
+          "y": 339,
+          "width": 32.2,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "BI-HORÁRIO",
+          "x": 350,
+          "y": 335,
+          "width": 46,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "FORA DE VAZIO",
+          "x": 342,
+          "y": 342,
+          "width": 59.8,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "BI-HORÁRIO",
+          "x": 468,
+          "y": 335,
+          "width": 46,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "VAZIO",
+          "x": 476,
+          "y": 342,
+          "width": 23,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "3,45",
+          "x": 83,
+          "y": 385,
+          "width": 18.4,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,2500",
+          "x": 146,
+          "y": 385,
+          "width": 27.6,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "4,60",
+          "x": 83,
+          "y": 401,
+          "width": 18.4,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,2900",
+          "x": 146,
+          "y": 401,
+          "width": 27.6,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,120000",
+          "x": 233,
+          "y": 424,
+          "width": 36.8,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,150000",
+          "x": 353,
+          "y": 424,
+          "width": 36.8,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,090000",
+          "x": 469,
+          "y": 424,
+          "width": 36.8,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "10,35",
+          "x": 81,
+          "y": 448,
+          "width": 23,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,5000",
+          "x": 146,
+          "y": 448,
+          "width": 27.6,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "GÁS NATURAL",
+          "x": 285,
+          "y": 528,
+          "width": 50.6,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "Escalão",
+          "x": 76,
+          "y": 542,
+          "width": 32.2,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "Termo Fixo (€/dia)",
+          "x": 185,
+          "y": 542,
+          "width": 82.8,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "Energia (€/kWh)",
+          "x": 401,
+          "y": 542,
+          "width": 69,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "1",
+          "x": 85,
+          "y": 556,
+          "width": 4.6,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,1000",
+          "x": 199,
+          "y": 556,
+          "width": 27.6,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,080000",
+          "x": 409,
+          "y": 556,
+          "width": 36.8,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "Repsol Portuguesa, Lda. Texto vertical da margem, exemplo",
+          "x": 14,
+          "y": 572,
+          "width": 262.2,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "2",
+          "x": 85,
+          "y": 571,
+          "width": 4.6,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,1500",
+          "x": 199,
+          "y": 571,
+          "width": 27.6,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "0,070000",
+          "x": 409,
+          "y": 571,
+          "width": 36.8,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        },
+        {
+          "str": "Repsol Portuguesa Lda.",
+          "x": 55,
+          "y": 760,
+          "width": 101.2,
+          "height": 8,
+          "fontName": "g_d0_f1"
+        }
+      ]
+    }
+  ]
+}
