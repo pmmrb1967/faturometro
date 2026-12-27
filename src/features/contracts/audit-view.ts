@@ -1,5 +1,6 @@
 import type { Repositories } from '../../db/repositories';
 import { auditInvoice, type AuditFinding, type InvoiceAudit } from '../../domain/audit';
+import { announcedRise, type AnnouncedRise } from '../../domain/price-notice';
 import type { Contract, Invoice } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
 import { formatIsoDate } from '../../lib/dates';
@@ -50,6 +51,8 @@ export function findingText(finding: AuditFinding): string {
 }
 
 export interface LatestAudit {
+  /** The price rises were announced in a letter already read. */
+  announced?: AnnouncedRise;
   audit: InvoiceAudit;
   invoice: Invoice;
   previous?: Invoice;
@@ -77,5 +80,11 @@ export async function latestAudit(
     lines,
     ...(previous ? { previous, previousLines } : {}),
   });
-  return { audit, invoice, ...(previous ? { previous } : {}) };
+  const announced = announcedRise(audit.findings, contract.priceNotices ?? [], invoice, lines);
+  return {
+    audit,
+    invoice,
+    ...(previous ? { previous } : {}),
+    ...(announced ? { announced } : {}),
+  };
 }

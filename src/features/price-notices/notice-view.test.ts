@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { checkText, noticePrices } from './notice-view';
+import { announcedText, checkText, noticePrices } from './notice-view';
 
 describe('price notice texts', () => {
   it('lists the announced prices', () => {
@@ -9,6 +9,16 @@ describe('price notice texts', () => {
         'electricity',
       ),
     ).toBe('Potência: 0,5000 €/dia · Energia: 0,12345 €/kWh');
+  });
+
+  it('suggests contesting an announced rise only for what is above it', () => {
+    const rise = { effectiveDate: '2026-05-01', above: [], others: false };
+    expect(announcedText(rise, 'electricity')).toBe(
+      'A subida de preços foi anunciada na carta com efeitos a 01-05-2026.',
+    );
+    expect(announcedText({ ...rise, above: ['fixed'], others: true }, 'electricity')).toMatch(
+      /acima do anunciado \(Potência\).*Contestar um aumento.*confirma-as na carta/,
+    );
   });
 
   it('says what the invoice charges against what was announced', () => {

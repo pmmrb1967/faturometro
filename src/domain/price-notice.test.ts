@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PricedLine } from './line-prices';
 import {
+  announcedRise,
   checkNotice,
   invoiceUnderNotice,
   noticeForContract,
@@ -82,6 +83,43 @@ describe('invoiceUnderNotice', () => {
     expect(invoiceUnderNotice(first, [first, second], invoices)?.periodEnd).toBe('2026-07-20');
     expect(invoiceUnderNotice(second, [first, second], invoices)?.periodEnd).toBe('2026-08-20');
     expect(invoiceUnderNotice(notice('2027-01-01'), [first], invoices)).toBeUndefined();
+  });
+});
+
+describe('announcedRise', () => {
+  const rise = {
+    kind: 'price_changed',
+    description: 'Potência',
+    before: '0.4',
+    after: '0.5',
+  } as const;
+  const gone = { kind: 'discount_ended', description: 'Desc. Dual', amountCents: 31 } as const;
+  const letter = { effectiveDate: '2026-05-01', fixedPerDay: '0.5000', energy: {} };
+  const invoice = { periodEnd: '2026-06-20' };
+
+  it('knows a rise that follows the letter, and what else changed', () => {
+    const lines = [power('Potência', '0.5')];
+    expect(announcedRise([rise], [letter], invoice, lines)).toEqual({
+      effectiveDate: '2026-05-01',
+      above: [],
+      others: false,
+    });
+    expect(announcedRise([rise, gone], [letter], invoice, lines)).toMatchObject({ others: true });
+  });
+
+  it('points at prices above the announced, but not at rounding', () => {
+    const above = (price: string) =>
+      announcedRise([rise], [letter], invoice, [power('Potência', price)])?.above;
+    expect(above('0.505')).toEqual(['fixed']);
+    expect(above('0.5003')).toEqual([]);
+  });
+
+  it('says nothing without a rise, a letter for the period or a price to check', () => {
+    const lines = [power('Potência', '0.5')];
+    expect(announcedRise([gone], [letter], invoice, lines)).toBeNull();
+    expect(announcedRise([rise], [], invoice, lines)).toBeNull();
+    expect(announcedRise([rise], [letter], { periodEnd: '2026-04-20' }, lines)).toBeNull();
+    expect(announcedRise([rise], [letter], invoice, [])).toBeNull();
   });
 });
 

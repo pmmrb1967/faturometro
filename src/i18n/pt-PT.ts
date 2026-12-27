@@ -535,6 +535,11 @@ export const t = {
     ) =>
       `${label}: a fatura cobra ${billed}, ${above ? 'acima' : 'abaixo'} dos ${announced} anunciados` +
       (amount ? ` (${above ? 'mais' : 'menos'} ${amount} nesta fatura, sem IVA).` : '.'),
+    announced: (date: string) => `A subida de preços foi anunciada na carta com efeitos a ${date}.`,
+    aboveAnnounced: (names: string) =>
+      `Mas a fatura cobra acima do anunciado (${names}): se não concordares com essa diferença, usa a carta "Contestar um aumento" mais abaixo.`,
+    checkOthers:
+      'As outras alterações, como o fim de um desconto, confirma-as na carta: a app só guarda os preços.',
     unknown: (label: string, announced: string) =>
       `${label}: anunciado ${announced}; não consegui confirmar o preço nesta fatura.`,
   },

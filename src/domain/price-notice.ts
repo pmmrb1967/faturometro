@@ -4,6 +4,7 @@
  * announced prices include network tariffs, which the regulator can change.
  */
 import type { Cents } from '../lib/money';
+import type { AuditFinding } from './audit';
 import { lineInForce, lineKey, type PricedLine } from './line-prices';
 import type { Contract, Invoice, IsoDate, PriceNotice } from './types';
 
@@ -130,4 +131,43 @@ export function invoiceUnderNotice<T extends Pick<Invoice, 'periodEnd'>>(
     )
     .sort((a, b) => a.periodEnd!.localeCompare(b.periodEnd!))
     .at(-1);
+}
+
+/** Differences below this (on the whole invoice) are rounding of the announced prices. */
+const TOLERANCE_CENTS = 5;
+
+export interface AnnouncedRise {
+  effectiveDate: IsoDate;
+  /** Prices the invoice charges above what was announced. */
+  above: NoticeCheckItem['what'][];
+  /** Something other than prices also costs more (a discount gone, a new charge). */
+  others: boolean;
+}
+
+/**
+ * Whether the price rises of an audit were announced in a letter already read.
+ * Null when they were not, or when the invoice does not allow checking it.
+ */
+export function announcedRise(
+  findings: readonly AuditFinding[],
+  notices: readonly PriceNotice[],
+  invoice: Pick<Invoice, 'periodEnd'>,
+  lines: readonly PricedLine[],
+): AnnouncedRise | null {
+  const rises = findings.filter(
+    (finding) => finding.kind === 'price_changed' && Number(finding.after) > Number(finding.before),
+  );
+  const notice = notices.find((candidate) => invoiceUnderNotice(candidate, notices, [invoice]));
+  if (rises.length === 0 || !notice) return null;
+  const items = checkNotice(notice, lines);
+  if (items.length === 0 || items.some((entry) => entry.billed === undefined)) return null;
+  return {
+    effectiveDate: notice.effectiveDate,
+    above: items
+      .filter((entry) => (entry.differenceCents ?? 0) >= TOLERANCE_CENTS)
+      .map((entry) => entry.what),
+    others: findings.some(
+      (finding) => finding.kind !== 'price_changed' && finding.kind !== 'extra_usage',
+    ),
+  };
 }

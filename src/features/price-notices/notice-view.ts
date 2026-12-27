@@ -1,6 +1,7 @@
-import type { NoticeCheckItem } from '../../domain/price-notice';
+import type { AnnouncedRise, NoticeCheckItem } from '../../domain/price-notice';
 import type { PriceNotice, Sector } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
+import { formatIsoDate } from '../../lib/dates';
 import { formatCents } from '../../lib/money';
 import { unitPrice } from '../contracts/audit-view';
 
@@ -27,6 +28,16 @@ export function noticePrices(notice: PriceNotice, sector: Sector): string {
     if (value) parts.push(`${name(what, sector)}: ${price(what, value)}`);
   }
   return parts.join(' · ');
+}
+
+/** What to say below an audit whose price rises were announced by letter. */
+export function announcedText(rise: AnnouncedRise, sector: Sector): string {
+  const names = rise.above.map((what) => name(what, sector)).join(', ');
+  return [
+    copy.announced(formatIsoDate(rise.effectiveDate)),
+    ...(names ? [copy.aboveAnnounced(names)] : []),
+    ...(rise.others ? [copy.checkOthers] : []),
+  ].join(' ');
 }
 
 /** One sentence per price: what was announced and what the invoice charges. */

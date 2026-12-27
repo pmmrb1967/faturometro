@@ -3,6 +3,7 @@ import type { Contract, Invoice } from '../../domain/types';
 import { t } from '../../i18n/pt-PT';
 import { formatIsoDate } from '../../lib/dates';
 import { useSession } from '../auth/session-context';
+import { announcedText } from '../price-notices/notice-view';
 import { findingText, latestAudit } from './audit-view';
 
 const copy = t.contracts.audit;
@@ -15,7 +16,7 @@ export function AuditSection({ contract, invoices }: { contract: Contract; invoi
     [session, contract, invoices],
   );
   if (!result) return null;
-  const { audit, invoice, previous } = result;
+  const { audit, invoice, previous, announced } = result;
   const compared = Boolean(previous) && audit.detailed;
 
   return (
@@ -39,7 +40,11 @@ export function AuditSection({ contract, invoices }: { contract: Contract; invoi
           {audit.increased && audit.duringLoyalty && (
             <p className="review-check">{copy.duringLoyalty}</p>
           )}
-          {audit.increased && <p className="muted">{copy.letter}</p>}
+          {audit.increased && (
+            <p className="muted">
+              {announced ? announcedText(announced, contract.sector) : copy.letter}
+            </p>
+          )}
         </>
       ) : (
         <p>{!audit.detailed ? copy.noDetail : !previous ? copy.onlyOne : copy.nothing}</p>
